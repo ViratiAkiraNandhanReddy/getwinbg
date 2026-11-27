@@ -151,13 +151,14 @@ VersionOption = Annotated[
 
 
 @app.callback(invoke_without_command=True)
-def main(version: VersionOption = False) -> None:
+def main(ctx: typer.Context, version: VersionOption = False) -> None:
     """getwinbg CLI."""
     if version:
         console.print(Text(f"getwinbg {__version__}"))
         raise typer.Exit()
 
-    application_cli.show_banner()
+    if ctx.invoked_subcommand is None:
+        application_cli.show_banner()
 
 
 RevealOption = Annotated[
@@ -195,6 +196,9 @@ def background(
     _copy: CopyOption = False,
 ) -> None:
     """Retrieve the current desktop background."""
+
+    if not _path_only:
+        application_cli.show_banner()
 
     try:
         background = Background()
