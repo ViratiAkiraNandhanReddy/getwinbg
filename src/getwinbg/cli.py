@@ -188,12 +188,21 @@ CopyOption = Annotated[
     ),
 ]
 
+PathOnlyOption = Annotated[
+    bool,
+    typer.Option(
+        "--path-only",
+        help="Print only the current desktop background path.",
+    ),
+]
+
 
 @app.command()
 def background(
     _reveal: RevealOption = False,
     _open: OpenOption = False,
     _copy: CopyOption = False,
+    _path_only: PathOnlyOption = False,
 ) -> None:
     """Retrieve the current desktop background."""
 
@@ -206,6 +215,10 @@ def background(
     except Exception as error:
         background_cli.show_error("Could not retrieve the desktop background.", error)
         raise typer.Exit(code=1) from error
+
+    if _path_only:
+        console.print(path, markup=False, highlight=False)
+        return
 
     background_cli.display(path)
 
