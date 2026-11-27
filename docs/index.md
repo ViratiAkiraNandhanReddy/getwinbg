@@ -1,7 +1,9 @@
-# getwinbg
+# getwinbg documentation
 
 `getwinbg` is a typed Python package and command-line utility for retrieving
-the current Windows desktop background path.
+the current Windows desktop background path. It can display the path, reveal
+or open the image, copy the path to the clipboard, or print a plain path for
+scripting.
 
 ```{toctree}
 :maxdepth: 2
@@ -10,18 +12,23 @@ the current Windows desktop background path.
 getting-started
 api
 cli
+changelog
 ```
 
 ## At a glance
 
-The package provides:
+The documentation is organized by task:
 
-* A Python API through the {py:class}`getwinbg.Background` class.
-* A CLI to display, reveal, open, or copy the current background path, and a
-  Python API to access the path and perform file operations.
-* Path validation so the returned value points to an existing file.
+* **Getting started** covers supported platforms, installation, and a first
+  Python or CLI invocation.
+* **Python API** documents `Background` and the deprecated compatibility
+  function.
+* **CLI reference** documents global options, the `background` command, and
+  its output and failure behavior.
 
-`getwinbg` supports Windows and requires Python 3.13 or newer.
+The package supports Windows and requires Python 3.13 or newer. It reads the
+current user's configured desktop background; it does not download or change
+wallpapers.
 
 ## Quick start
 
@@ -46,11 +53,12 @@ Or use the command line:
 $ getwinbg background
 ```
 
-See [Getting started](getting-started) for installation details and the
-[Python API](api) and [CLI reference](cli) for the complete interfaces.
+See [Getting started](getting-started) for installation details, the
+[Python API](api) for the programmatic interface, and the
+[CLI reference](cli) for command usage.
 
 ```{seealso}
-* `getwinbg` on [PyPI](https://pypi.org/project/getwinbg/)
+* [getwinbg on PyPI](https://pypi.org/project/getwinbg/)
 * [Source code on GitHub](https://github.com/ViratiAkiraNandhanReddy/getwinbg)
-* [Changelog](https://github.com/ViratiAkiraNandhanReddy/getwinbg/blob/main/CHANGELOG.md)
+* [Project changelog](https://getwinbg.readthedocs.io/en/latest/changelog/)
 ```
