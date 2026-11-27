@@ -8,6 +8,8 @@ the current desktop background and can optionally reveal or open it, or copy
 its path to the clipboard.
 
 [Read the full documentation](https://getwinbg.readthedocs.io/).
+See the [project changelog](https://getwinbg.readthedocs.io/en/latest/changelog/)
+for release history.
 
 ## Features
 
@@ -15,6 +17,7 @@ its path to the clipboard.
 * Reveal the background in File Explorer
 * Open the background with its default application
 * Copy the background path to the Windows clipboard
+* Print only the background path for use in scripts
 * Python API and command-line interface
 * Fully typed package (`py.typed`)
 
@@ -67,14 +70,19 @@ Copy the path as text to the Windows clipboard:
 getwinbg background --copy
 ```
 
-Use `-r`, `-o`, and `-c` as short forms for `--reveal`, `--open`, and
-`--copy`. These options can be combined. Copying places the path on the
-clipboard; it does not copy the image file. The global `--version` option
-prints the installed package version:
+Print only the path, without the banner or formatted panel:
 
 ```bash
-getwinbg --version
+getwinbg background --path-only
 ```
+
+Use `-r`, `-o`, and `-c` as short forms for `--reveal`, `--open`, and
+`--copy`. These action options can be combined; they run in reveal, open, and
+copy order after the path is displayed. Copying places the path as text on the
+clipboard; it does not copy the image file. `--path-only` is intended for
+capturing or piping the path and takes precedence over the action options.
+Use `getwinbg --version` to print the installed package version and
+`getwinbg --help` or `getwinbg background --help` to inspect command help.
 
 Example output from `getwinbg background`:
 
