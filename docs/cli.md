@@ -1,59 +1,79 @@
 # Command-line interface
 
-The `getwinbg` command displays a banner when run without a subcommand. Use
-`getwinbg --help` to see the command help.
+The `getwinbg` command retrieves the current Windows desktop background.
+Use the built-in help to inspect the installed command syntax:
 
-## Display the current background
+```console
+$ getwinbg --help
+$ getwinbg background --help
+```
+
+## Global options
+
+| Option | Description |
+| --- | --- |
+| `--version` | Print the installed `getwinbg` version and exit. |
+| `--help` | Show help for the application or command. |
+
+## `background` command
+
+### Display the background
 
 ```console
 $ getwinbg background
 ```
 
-The command prints the validated path to the current desktop background.
+In normal mode, the command displays the application banner and a formatted
+panel containing the resolved path to the current desktop background.
 
-## Copy the background path
+### Print only the path
 
 ```console
-$ getwinbg background --copy
+$ getwinbg background --path-only
 ```
 
-Use `-c` as the short option. This copies the path as text to the Windows
-clipboard; it does not copy the image file.
+`--path-only` suppresses the banner and panel and prints only the resolved
+path. On success, the path is the command's sole standard output, making this
+mode suitable for shell variables, redirection, and pipelines. For example:
 
-## Reveal the background
+```console
+$ getwinbg background --path-only > background-path.txt
+```
+
+This mode takes precedence over the action options below: when `--path-only`
+is supplied, `--reveal`, `--open`, and `--copy` are not performed.
+
+### Action options
+
+| Long option | Short option | Behavior |
+| --- | --- | --- |
+| `--reveal` | `-r` | Ask File Explorer to select the background file. |
+| `--open` | `-o` | Open the file with its default application. |
+| `--copy` | `-c` | Copy the path as text to the Windows clipboard. |
+
+For example, reveal the file:
 
 ```console
 $ getwinbg background --reveal
 ```
 
-Use `-r` as the short option. This asks File Explorer to select the file.
-
-## Open the background
-
-```console
-$ getwinbg background --open
-```
-
-Use `-o` as the short option. This opens the file with its default
-application.
-
-The options can be combined:
+The action options can be combined. They run in reveal, open, and copy order,
+after the background path is displayed:
 
 ```console
 $ getwinbg background --reveal --open --copy
 ```
 
-The command displays the path first, then performs each requested operation.
-
-## Version
+`--copy` places the path text on the clipboard; it does not copy the image
+file. Options can also be given using their short forms, for example:
 
 ```console
-$ getwinbg --version
-getwinbg 0.1.3
+$ getwinbg background -r -o -c
 ```
 
-## Errors and exit status
+## Output and errors
 
-When the background cannot be retrieved or an optional file operation fails,
-the CLI displays a formatted error and exits with status `1`. A clipboard
-failure is reported the same way.
+If the background cannot be retrieved, or a requested action fails, the CLI
+displays a formatted error and exits with status `1`. In path-only mode, a
+successful call prints only the path; errors are still reported as errors
+and do not produce a valid-path result.
