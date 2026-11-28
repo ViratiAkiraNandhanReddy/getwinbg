@@ -6,6 +6,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-11-28
+
+### Added
+
+- Added the `--path-only` option to the `background` command to print the resolved desktop background path without additional terminal formatting.
+- Added support for using path-only output in shell variables, redirection, pipelines, and automation workflows.
+- Added a dedicated changelog page to the Sphinx documentation, integrating the root `CHANGELOG.md` as the single source of release history.
+
+### Changed
+
+- Updated CLI banner handling to display the application banner only when appropriate.
+- Moved banner presentation into the `background` command for standard command execution.
+- Updated the README with the new path-only functionality, usage examples, and a link to the published changelog.
+- Reorganized the CLI documentation to distinguish global options, background command behavior, and action options.
+- Refined the Python API documentation to better describe the `Background` class, its properties, and available operations.
+- Updated the getting-started guide with clearer installation instructions, API examples, and scripting guidance.
+- Reorganized the documentation landing page with improved descriptions, navigation, and quick-start references.
+
+### Improved
+
+- Improved terminal output by allowing users to retrieve the background path without the application banner or Rich-formatted panel.
+- Improved CLI usability by clarifying the behavior and precedence of `--path-only` over the reveal, open, and copy options.
+- Improved documentation consistency across the README, Python API reference, CLI reference, and getting-started guide.
+- Improved access to project release history through the published documentation website.
+
 ## [0.1.4] - 2026-11-27
 
 ### Added
@@ -131,8 +156,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Initial project architecture for future wallpaper providers.
 - Repository configuration files (`.editorconfig`, `.gitignore`).
 
-[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.4...HEAD
+[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.5...HEAD
 
+[0.1.5]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.5
 [0.1.4]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.4
 [0.1.3]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.3
 [0.1.2]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.2
