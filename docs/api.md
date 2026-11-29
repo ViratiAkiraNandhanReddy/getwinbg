@@ -22,6 +22,16 @@ background = Background()
 path = background.path
 ```
 
+`Background.json()` returns formatted JSON. `Background.metadata` returns the
+same details as a JSON-serializable dictionary, including the resolved path,
+file naming and MIME information, size, SHA-256 digest, timestamps, and
+available file-system attributes:
+
+```python
+json_text = background.json()
+metadata = background.metadata
+```
+
 ### File and clipboard operations
 
 The instance also provides methods to act on the current background:
