@@ -3,6 +3,7 @@ from typing import Any
 
 import pytest
 import typer
+from rich.ansi import AnsiDecoder
 from typer.testing import CliRunner
 
 import getwinbg.cli as cli
@@ -148,8 +149,9 @@ def test_background_help_lists_supported_options(runner: CliRunner) -> None:
     result = runner.invoke(cli.app, ["background", "--help"])
 
     assert result.exit_code == 0
+    output = "\n".join(line.plain for line in AnsiDecoder().decode(result.output))
     for option in ("--reveal", "--open", "--copy", "--path-only"):
-        assert option in result.output
+        assert option in output
 
 
 def test_application_cli_shows_banner_when_invoked_without_command(
