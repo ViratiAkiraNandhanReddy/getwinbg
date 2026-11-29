@@ -1,5 +1,6 @@
 """Public API for getwinbg."""
 
+import json
 import warnings
 
 from getwinbg.background import _BackgroundManager
@@ -51,6 +52,11 @@ class Background:
         """Return JSON-serializable metadata for the current background file."""
 
         return self._manager.get_metadata()
+
+    def json(self) -> str:
+        """Return the current background file metadata as formatted JSON."""
+
+        return json.dumps(self.metadata, indent=2, ensure_ascii=False)
 
     def reveal(self) -> None:
         """Ask File Explorer to reveal the background file."""
