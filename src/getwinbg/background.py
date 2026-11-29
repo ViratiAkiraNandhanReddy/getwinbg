@@ -1,13 +1,34 @@
 """Windows desktop background retrieval."""
 
 import ctypes
+import hashlib
+import mimetypes
 import os
+import stat
 import subprocess
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
 
 _SPI_GET_DESKTOP_WALLPAPER: Final[int] = 0x0073
 _BUFFER_SIZE: Final[int] = 512
+
+_FILE_ATTRIBUTES: dict[int, str] = {
+    0x0001: "read_only",
+    0x0002: "hidden",
+    0x0004: "system",
+    0x0010: "directory",
+    0x0020: "archive",
+    0x0040: "device",
+    0x0080: "normal",
+    0x0100: "temporary",
+    0x0200: "sparse_file",
+    0x0400: "reparse_point",
+    0x0800: "compressed",
+    0x1000: "offline",
+    0x2000: "not_content_indexed",
+    0x4000: "encrypted",
+}
 
 
 class _BackgroundManager:
@@ -22,6 +43,70 @@ class _BackgroundManager:
             raise Exception(f"Invalid background path: {path}")
 
         return path
+
+    def get_metadata(self) -> dict[str, object]:
+        """Return JSON-serializable metadata for the current background file."""
+
+        source_path = Path(self.get_path())
+        path = source_path.resolve()
+        mime_type, mime_encoding = mimetypes.guess_type(path.name)
+        with path.open("rb") as file:
+            sha256 = hashlib.file_digest(file, "sha256").hexdigest()
+
+        file_stat = path.stat()
+        attributes_value = getattr(file_stat, "st_file_attributes", None)
+        attributes = (
+            {
+                "raw": attributes_value,
+                **{
+                    name: bool(attributes_value & flag)
+                    for flag, name in _FILE_ATTRIBUTES.items()
+                },
+            }
+            if attributes_value is not None
+            else None
+        )
+
+        return {
+            "schema_version": 1,
+            "path": str(path),
+            "name": path.name,
+            "stem": path.stem,
+            "suffix": path.suffix,
+            "suffixes": path.suffixes,
+            "parent": str(path.parent),
+            "uri": path.as_uri(),
+            "mime_type": mime_type,
+            "mime_encoding": mime_encoding,
+            "size_bytes": file_stat.st_size,
+            "sha256": sha256,
+            "timestamps": {
+                name: {
+                    "unix": timestamp,
+                    "utc": datetime.fromtimestamp(
+                        timestamp,
+                        tz=UTC,
+                    ).isoformat(),
+                }
+                for name, timestamp in (
+                    ("created", file_stat.st_birthtime),
+                    ("modified", file_stat.st_mtime),
+                    ("accessed", file_stat.st_atime),
+                )
+            },
+            "file_system": {
+                "device": file_stat.st_dev,
+                "inode": file_stat.st_ino,
+                "hard_links": file_stat.st_nlink,
+                "mode": stat.filemode(file_stat.st_mode),
+                "mode_octal": oct(file_stat.st_mode),
+                "is_file": stat.S_ISREG(file_stat.st_mode),
+                "is_symlink": source_path.is_symlink(),
+                "is_readable": os.access(path, os.R_OK),
+                "is_writable": os.access(path, os.W_OK),
+                "attributes": attributes,
+            },
+        }
 
     def _fetch_path(self) -> str:
         """Retrieve the raw background path from Windows."""
