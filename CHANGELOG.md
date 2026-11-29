@@ -180,8 +180,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Initial project architecture for future wallpaper providers.
 - Repository configuration files (`.editorconfig`, `.gitignore`).
 
-[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.5...HEAD
+[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.6...HEAD
 
+[0.1.6]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.6
 [0.1.5]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.5
 [0.1.4]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.4
 [0.1.3]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.3
