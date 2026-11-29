@@ -88,6 +88,17 @@ class ApplicationCLI(CommandCLI):
 class BackgroundCLI(CommandCLI):
     """Presentation and interaction layer for the ``background`` command."""
 
+    def json(self, background: Background) -> None:
+        """Write background metadata as machine-readable JSON."""
+        try:
+            typer.echo(background.json())
+        except Exception as error:
+            typer.echo(
+                f"Could not retrieve desktop background metadata: {error}",
+                err=True,
+            )
+            raise typer.Exit(code=1) from error
+
     def display(self, path: Path) -> None:
         """Display the path of the current desktop background."""
         self.console.print(
