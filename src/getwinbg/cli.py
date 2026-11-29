@@ -164,9 +164,21 @@ VersionOption = Annotated[
     ),
 ]
 
+JsonOption = Annotated[
+    bool,
+    typer.Option(
+        "--json",
+        "-j",
+        help="Output detailed background file metadata as JSON.",
+    ),
+]
+
 
 @app.callback(invoke_without_command=True)
-def main(ctx: typer.Context, version: VersionOption = False) -> None:
+def main(
+    ctx: typer.Context,
+    version: VersionOption = False,
+) -> None:
     """getwinbg CLI."""
     if version:
         console.print(Text(f"getwinbg {__version__}"))
@@ -218,8 +230,13 @@ def background(
     _open: OpenOption = False,
     _copy: CopyOption = False,
     _path_only: PathOnlyOption = False,
+    _json: JsonOption = False,
 ) -> None:
     """Retrieve the current desktop background."""
+
+    if _json:
+        background_cli.json()
+        return
 
     if not _path_only:
         application_cli.show_banner()
