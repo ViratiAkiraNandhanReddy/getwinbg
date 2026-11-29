@@ -26,6 +26,17 @@ $ getwinbg background
 In normal mode, the command displays the application banner and a formatted
 panel containing the resolved path to the current desktop background.
 
+### Print metadata as JSON
+
+```console
+$ getwinbg background --json
+$ getwinbg background -j
+```
+
+`--json` (or `-j`) writes only JSON to standard output, including the resolved
+path, file name and type, size, SHA-256 digest, timestamps, and available 
+file-system attributes.
+
 ### Print only the path
 
 ```console
