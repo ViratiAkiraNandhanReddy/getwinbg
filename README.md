@@ -76,6 +76,12 @@ Print only the path, without the banner or formatted panel:
 getwinbg background --path-only
 ```
 
+Print detailed file metadata as JSON for scripts and other applications:
+
+```bash
+getwinbg background --json
+```
+
 Use `-r`, `-o`, and `-c` as short forms for `--reveal`, `--open`, and
 `--copy`. These action options can be combined; they run in reveal, open, and
 copy order after the path is displayed. Copying places the path as text on the
@@ -117,11 +123,18 @@ from getwinbg import Background
 
 background = Background()
 print(background.path)
+print(background.json())
 
 background.reveal()
 background.open()
 background.copy()
 ```
+
+`Background.json()` returns the metadata as formatted JSON, while
+`Background.metadata` provides the same details as a JSON-serializable
+dictionary. The details include the resolved path, file naming and MIME
+information, size, SHA-256 digest, timestamps, and available file-system
+attributes.
 
 Example output:
 
