@@ -46,6 +46,12 @@ class Background:
 
         return self._manager.get_path()
 
+    @property
+    def metadata(self) -> dict[str, object]:
+        """Return JSON-serializable metadata for the current background file."""
+
+        return self._manager.get_metadata()
+
     def reveal(self) -> None:
         """Ask File Explorer to reveal the background file."""
 
