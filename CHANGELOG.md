@@ -6,6 +6,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-11-29
+
+### Added
+- Added a dedicated GitHub Actions test workflow to automatically run the test suite on Windows.
+- Added automated tests for the public Python API, background manager, CLI, and application entry point.
+- Added `pytest` to the development dependencies.
+- Added detailed background file metadata retrieval through the `Background.metadata` property.
+- Added `Background.json()` to return formatted JSON metadata.
+- Added the `--json` option (`-j`) to the `background` command for machine-readable metadata output.
+- Added metadata collection for file identification, MIME information, size, SHA-256 digest, timestamps, file-system information, and available Windows file attributes.
+
+### Changed
+- Updated the type-checking workflow to install development dependencies through the `dev` optional dependency group.
+- Updated CLI action handlers to initialize their own `Background` instances when no instance is provided.
+- Improved path-only terminal output by enabling soft wrapping for long paths.
+- Updated the README and Sphinx documentation with JSON output examples and metadata API references.
+- Updated `.gitignore` to exclude the local `.vscode/` configuration directory.
+
+### Improved
+- Improved project reliability through automated tests covering core functionality, error handling, and CLI behavior.
+- Improved integration possibilities by providing structured metadata through both the Python API and CLI.
+- Improved CI configuration with Windows-based execution, path filters, concurrency controls, restricted permissions, and manual workflow dispatch.
+- Introduced a metadata schema version to support future changes to the metadata structure.
+
 ## [0.1.5] - 2026-11-28
 
 ### Added
