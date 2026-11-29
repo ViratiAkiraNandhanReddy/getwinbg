@@ -249,7 +249,7 @@ def background(
         raise typer.Exit(code=1) from error
 
     if _path_only:
-        console.print(path, markup=False, highlight=False)
+        console.print(path, markup=False, highlight=False, soft_wrap=True)
         return
 
     background_cli.display(path)
