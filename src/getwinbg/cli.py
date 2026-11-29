@@ -88,9 +88,10 @@ class ApplicationCLI(CommandCLI):
 class BackgroundCLI(CommandCLI):
     """Presentation and interaction layer for the ``background`` command."""
 
-    def json(self, background: Background) -> None:
+    def json(self, background: Background | None = None) -> None:
         """Write background metadata as machine-readable JSON."""
         try:
+            background = background or Background()
             typer.echo(background.json())
         except Exception as error:
             typer.echo(
@@ -110,9 +111,10 @@ class BackgroundCLI(CommandCLI):
             )
         )
 
-    def reveal(self, background: Background) -> None:
+    def reveal(self, background: Background | None = None) -> None:
         """Ask File Explorer to reveal the background file."""
         try:
+            background = background or Background()
             background.reveal()
         except Exception as error:
             self.show_error("Could not reveal the desktop background.", error)
@@ -122,9 +124,10 @@ class BackgroundCLI(CommandCLI):
             "[dim]Requested File Explorer to reveal the desktop background.[/dim]"
         )
 
-    def open(self, background: Background) -> None:
+    def open(self, background: Background | None = None) -> None:
         """Open the background file with its default application."""
         try:
+            background = background or Background()
             background.open()
         except Exception as error:
             self.show_error("Could not open the desktop background.", error)
@@ -136,9 +139,10 @@ class BackgroundCLI(CommandCLI):
             "[/dim]"
         )
 
-    def copy(self, background: Background) -> None:
+    def copy(self, background: Background | None = None) -> None:
         """Copy the desktop background path to the Windows clipboard."""
         try:
+            background = background or Background()
             background.copy()
         except Exception as error:
             self.show_error("Could not copy the desktop background path.", error)
@@ -234,10 +238,10 @@ def background(
     background_cli.display(path)
 
     if _reveal:
-        background_cli.reveal(background)
+        background_cli.reveal()
 
     if _open:
-        background_cli.open(background)
+        background_cli.open()
 
     if _copy:
-        background_cli.copy(background)
+        background_cli.copy()
