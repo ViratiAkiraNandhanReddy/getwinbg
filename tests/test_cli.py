@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -10,9 +11,18 @@ import getwinbg.cli as cli
 
 
 class FakeBackground:
-    def __init__(self, path: str, events: list[str]) -> None:
+    def __init__(
+        self,
+        path: str,
+        events: list[str],
+        metadata: dict[str, object] | None = None,
+    ) -> None:
         self.path = path
         self.events = events
+        self.metadata = metadata or {}
+
+    def json(self) -> str:
+        return json.dumps(self.metadata, indent=2)
 
     def reveal(self) -> None:
         self.events.append("reveal")
@@ -86,6 +96,182 @@ def test_path_only_prints_only_resolved_path_and_skips_actions(
     assert events == []
 
 
+@pytest.mark.parametrize(
+    ("field", "expected"),
+    [
+        ("name", "wallpaper.jpg"),
+        ("timestamps.modified.utc", "2026-01-02T03:04:05+00:00"),
+        ("mime_type", "null"),
+        ("file_system.is_file", "true"),
+        ("size_bytes", "1920"),
+        ("file_system.attributes", '{"hidden": false}'),
+        ("suffixes", '[".jpg"]'),
+    ],
+)
+def test_field_prints_metadata_value_without_formatting(
+    monkeypatch: pytest.MonkeyPatch,
+    runner: CliRunner,
+    field: str,
+    expected: str,
+) -> None:
+    metadata: dict[str, object] = {
+        "name": "wallpaper.jpg",
+        "timestamps": {"modified": {"utc": "2026-01-02T03:04:05+00:00"}},
+        "mime_type": None,
+        "file_system": {"is_file": True, "attributes": {"hidden": False}},
+        "size_bytes": 1920,
+        "suffixes": [".jpg"],
+    }
+    fake = FakeBackground("", [], metadata)
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+    monkeypatch.setattr(
+        cli.application_cli,
+        "show_banner",
+        lambda: pytest.fail("field output must not show the banner"),
+    )
+    monkeypatch.setattr(
+        cli.background_cli,
+        "display",
+        lambda _path: pytest.fail("field output must not show a Rich panel"),
+    )
+
+    result = runner.invoke(cli.app, ["background", "--field", field])
+
+    assert result.exit_code == 0, result.output
+    assert result.output == f"{expected}\n"
+
+
+def test_field_short_option_resolves_top_level_value(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    fake = FakeBackground("", [], {"sha256": "abc123"})
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+
+    result = runner.invoke(cli.app, ["background", "-f", "sha256"])
+
+    assert result.exit_code == 0
+    assert result.output == "abc123\n"
+
+
+def test_field_reports_metadata_retrieval_failure(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    class FailingMetadataBackground:
+        @property
+        def metadata(self) -> dict[str, object]:
+            raise RuntimeError("metadata unavailable")
+
+    monkeypatch.setattr(cli, "Background", FailingMetadataBackground)
+
+    result = runner.invoke(cli.app, ["background", "--field", "name"])
+
+    assert result.exit_code == 1
+    assert "Could not retrieve desktop background metadata" in result.output
+    assert "metadata unavailable" in result.output
+
+
+def test_field_rejects_unknown_nested_field(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    fake = FakeBackground("", [], {"timestamps": {"modified": {"utc": "now"}}})
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+
+    result = runner.invoke(cli.app, ["background", "--field", "timestamps.invalid"])
+
+    assert result.exit_code == 2
+    assert "Unknown metadata field 'timestamps.invalid'." in result.output
+    assert "timestamps.modified.utc" in result.output
+
+
+def test_field_reports_unknown_field_for_empty_metadata(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    fake = FakeBackground("", [], {})
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+
+    result = runner.invoke(cli.app, ["background", "--field", "name"])
+
+    assert result.exit_code == 2
+    assert "Unknown metadata field 'name'." in result.output
+    assert "Available fields:" in result.output
+
+
+def test_field_rejects_empty_field_name(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    fake = FakeBackground("", [], {"name": "wallpaper.jpg"})
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+
+    result = runner.invoke(cli.app, ["background", "--field", ""])
+
+    assert result.exit_code == 2
+    assert "Unknown metadata field ''." in result.output
+
+
+def test_field_serializes_nested_dictionary(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    fake = FakeBackground("", [], {"timestamps": {"modified": {"utc": "now"}}})
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+
+    result = runner.invoke(cli.app, ["background", "--field", "timestamps.modified"])
+
+    assert result.exit_code == 0
+    assert result.output == '{"utc": "now"}\n'
+
+
+def test_json_output_remains_unformatted_json(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    fake = FakeBackground("", [], {"name": "wallpaper.jpg"})
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+    monkeypatch.setattr(
+        cli.application_cli,
+        "show_banner",
+        lambda: pytest.fail("JSON output must not show the banner"),
+    )
+
+    result = runner.invoke(cli.app, ["background", "--json"])
+
+    assert result.exit_code == 0
+    assert result.output == '{\n  "name": "wallpaper.jpg"\n}\n'
+
+
+def test_unknown_field_lists_available_fields(
+    monkeypatch: pytest.MonkeyPatch, runner: CliRunner
+) -> None:
+    fake = FakeBackground(
+        "", [], {"name": "wallpaper.jpg", "timestamps": {"utc": "now"}}
+    )
+    monkeypatch.setattr(cli, "Background", lambda: fake)
+
+    result = runner.invoke(cli.app, ["background", "--field", "invalid"])
+
+    assert result.exit_code == 2
+    assert "Unknown metadata field 'invalid'." in result.output
+    assert "Available fields: name, timestamps, timestamps.utc" in result.output
+
+
+@pytest.mark.parametrize(
+    "option",
+    ["--json", "--path-only", "--reveal", "--open", "--copy"],
+)
+def test_field_rejects_other_output_and_action_options(
+    runner: CliRunner, option: str
+) -> None:
+    result = runner.invoke(cli.app, ["background", "--field", "name", option])
+
+    assert result.exit_code == 2
+    assert "--field cannot be combined" in result.output
+
+
+def test_field_requires_an_argument(runner: CliRunner) -> None:
+    result = runner.invoke(cli.app, ["background", "--field"])
+
+    assert result.exit_code == 2
+    assert "Option '--field' requires an argument." in result.output
+
+
 def test_background_retrieval_error_exits_with_message(
     monkeypatch: pytest.MonkeyPatch, runner: CliRunner
 ) -> None:
@@ -150,7 +336,7 @@ def test_background_help_lists_supported_options(runner: CliRunner) -> None:
 
     assert result.exit_code == 0
     output = "\n".join(line.plain for line in AnsiDecoder().decode(result.output))
-    for option in ("--reveal", "--open", "--copy", "--path-only"):
+    for option in ("--reveal", "--open", "--copy", "--path-only", "--field"):
         assert option in output
 
 
