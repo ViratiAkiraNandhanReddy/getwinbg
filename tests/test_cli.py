@@ -262,14 +262,16 @@ def test_field_rejects_other_output_and_action_options(
     result = runner.invoke(cli.app, ["background", "--field", "name", option])
 
     assert result.exit_code == 2
-    assert "--field cannot be combined" in result.output
+    output = "\n".join(line.plain for line in AnsiDecoder().decode(result.output))
+    assert "--field cannot be combined" in output
 
 
 def test_field_requires_an_argument(runner: CliRunner) -> None:
     result = runner.invoke(cli.app, ["background", "--field"])
 
     assert result.exit_code == 2
-    assert "Option '--field' requires an argument." in result.output
+    output = "\n".join(line.plain for line in AnsiDecoder().decode(result.output))
+    assert "Option '--field' requires an argument." in output
 
 
 def test_background_retrieval_error_exits_with_message(
