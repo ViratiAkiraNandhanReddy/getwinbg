@@ -85,6 +85,22 @@ class ApplicationCLI(CommandCLI):
         self.console.print()
 
 
+def _metadata_field_names(metadata: dict[str, object]) -> list[str]:
+    """Return all metadata keys, including nested dot-notation paths."""
+    names: list[str] = []
+
+    def collect(value: object, prefix: str = "") -> None:
+        if not isinstance(value, dict):
+            return
+        for key, child in value.items():
+            name = f"{prefix}.{key}" if prefix else key
+            names.append(name)
+            collect(child, name)
+
+    collect(metadata)
+    return names
+
+
 class BackgroundCLI(CommandCLI):
     """Presentation and interaction layer for the ``background`` command."""
 
