@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-01
+
+### Added
+- Added the `--field` option (`-f`) to the `background` command for retrieving individual metadata values.
+- Added support for nested metadata field lookup using dot notation.
+- Added automatic discovery of available metadata field paths in unknown-field error messages.
+- Added JSON-compatible output for non-string values, including numbers, booleans, null values, dictionaries, and lists.
+- Added automated tests covering field retrieval, nested lookup, output serialization, invalid fields, retrieval errors, and option compatibility.
+
+### Changed
+- Updated the README with examples and usage details for selective metadata output.
+- Expanded the CLI documentation with the complete metadata field reference, nested paths, output formats, error behavior, and option restrictions.
+- Updated CLI help option tests to include `--field`.
+
+### Improved
+- Improved command-line integration by allowing individual metadata values to be captured or piped directly into other commands.
+- Maintained consistent metadata access by reusing the existing `Background.metadata` property.
+- Improved CLI validation by preventing `--field` from being combined with other output and action options.
+
 ## [0.1.6] - 2026-11-29
 
 ### Added
@@ -180,8 +199,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Initial project architecture for future wallpaper providers.
 - Repository configuration files (`.editorconfig`, `.gitignore`).
 
-[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.6...HEAD
+[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.7...HEAD
 
+[0.1.7]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.7
 [0.1.6]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.6
 [0.1.5]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.5
 [0.1.4]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.4
