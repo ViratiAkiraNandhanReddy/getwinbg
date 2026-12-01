@@ -82,6 +82,32 @@ Print detailed file metadata as JSON for scripts and other applications:
 getwinbg background --json
 ```
 
+Print one metadata value without the banner or formatted panel:
+
+```bash
+getwinbg background --field size_bytes
+getwinbg background -f timestamps.modified.utc
+getwinbg background --field file_system.is_file
+```
+
+Use the exact keys from `--json`; nested objects use dot notation. For example,
+the size key is `size_bytes`, timestamps are under `timestamps.created`,
+`timestamps.modified`, and `timestamps.accessed`, and file-system details are
+under `file_system`. The Windows file attributes, when available, are under
+`file_system.attributes`. Field names are case-sensitive and there are no
+aliases such as `size` or top-level `is_file`.
+
+Strings print without quotes; other values use JSON representation, including
+`null`, booleans, numbers, dictionaries, and lists. For example,
+`--field file_system.is_file` prints `true` or `false`. Unknown fields produce
+an error that includes the available field names; a missing field argument is
+reported by Typer. Metadata retrieval errors exit with status `1`; unknown or
+missing fields exit with status `2`.
+
+`--field` cannot be combined with `--json`, `--path-only`, `--reveal`,
+`--open`, or `--copy`. For the complete field reference, types, nested paths,
+and error behavior, see the [CLI documentation](docs/cli.md#print-one-metadata-field).
+
 Use `-r`, `-o`, and `-c` as short forms for `--reveal`, `--open`, and
 `--copy`. These action options can be combined; they run in reveal, open, and
 copy order after the path is displayed. Copying places the path as text on the
