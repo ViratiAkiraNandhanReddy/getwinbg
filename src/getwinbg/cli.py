@@ -173,6 +173,15 @@ JsonOption = Annotated[
     ),
 ]
 
+FieldOption = Annotated[
+    str | None,
+    typer.Option(
+        "--field",
+        "-f",
+        help="Output one background metadata field, supporting dot notation.",
+    ),
+]
+
 
 @app.callback(invoke_without_command=True)
 def main(
@@ -231,6 +240,7 @@ def background(
     _copy: CopyOption = False,
     _path_only: PathOnlyOption = False,
     _json: JsonOption = False,
+    _field: FieldOption = None,
 ) -> None:
     """Retrieve the current desktop background."""
 
