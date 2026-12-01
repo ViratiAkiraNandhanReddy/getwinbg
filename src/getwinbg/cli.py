@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Annotated
 
@@ -115,6 +116,33 @@ class BackgroundCLI(CommandCLI):
                 err=True,
             )
             raise typer.Exit(code=1) from error
+
+    def field(self, field: str, background: Background | None = None) -> None:
+        """Write one metadata value without presentation formatting."""
+        try:
+            background = background or Background()
+            metadata = background.metadata
+        except Exception as error:
+            typer.echo(
+                f"Could not retrieve desktop background metadata: {error}",
+                err=True,
+            )
+            raise typer.Exit(code=1) from error
+
+        value: object = metadata
+        for part in field.split("."):
+            if not isinstance(value, dict) or part not in value:
+                available = ", ".join(_metadata_field_names(metadata))
+                typer.echo(
+                    f"Unknown metadata field '{field}'. Available fields: {available}",
+                    err=True,
+                )
+                raise typer.Exit(code=2)
+            value = value[part]
+
+        typer.echo(
+            value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
+        )
 
     def display(self, path: Path) -> None:
         """Display the path of the current desktop background."""
@@ -259,6 +287,16 @@ def background(
     _field: FieldOption = None,
 ) -> None:
     """Retrieve the current desktop background."""
+
+    if _field is not None:
+        if _json or _path_only or _reveal or _open or _copy:
+            raise typer.BadParameter(
+                "--field cannot be combined with --json, --path-only, "
+                "--reveal, --open, or --copy.",
+                param_hint="--field",
+            )
+        background_cli.field(_field)
+        return
 
     if _json:
         background_cli.json()
