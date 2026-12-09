@@ -34,8 +34,8 @@ $ getwinbg background -j
 ```
 
 `--json` (or `-j`) writes only JSON to standard output, including the resolved
-path, file name and type, size, SHA-256 digest, timestamps, and available 
-file-system attributes.
+path, file name and type, size, SHA-256 digest, image dimensions and aspect
+ratio, timestamps, and available file-system attributes.
 
 ### Print one metadata field
 
@@ -87,8 +87,17 @@ shown in parentheses; optional values can be `null`.
 | `mime_encoding` | MIME content encoding guessed from the file name (string or `null`). |
 | `size_bytes` | File size in bytes (integer). |
 | `sha256` | Lowercase hexadecimal SHA-256 digest of the file contents (string). |
+| `image` | Object containing image dimensions and aspect ratio. |
 | `timestamps` | Object containing creation, modification, and access timestamps. |
 | `file_system` | Object containing file-system information and attributes. |
+
+Use these nested paths under `image`:
+
+| Field | Value |
+| --- | --- |
+| `image.width` | Image width in pixels (integer or `null`). |
+| `image.height` | Image height in pixels (integer or `null`). |
+| `image.aspect_ratio` | Simplified width-to-height ratio (string or `null`). |
 
 Use the following nested paths under `timestamps`:
 

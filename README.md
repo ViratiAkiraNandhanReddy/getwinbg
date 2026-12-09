@@ -160,7 +160,8 @@ background.copy()
 `Background.metadata` provides the same details as a JSON-serializable
 dictionary. The details include the resolved path, file naming and MIME
 information, size, SHA-256 digest, timestamps, and available file-system
-attributes.
+attributes. JSON metadata also includes an `image` object with dimensions and
+a simplified aspect ratio, such as `{"width": 1920, "height": 1080, "aspect_ratio": "16:9"}`.
 
 Example output:
 
