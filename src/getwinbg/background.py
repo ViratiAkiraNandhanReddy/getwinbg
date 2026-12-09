@@ -2,6 +2,7 @@
 
 import ctypes
 import hashlib
+import math
 import mimetypes
 import os
 import stat
@@ -9,6 +10,8 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final
+
+from PIL import Image
 
 _SPI_GET_DESKTOP_WALLPAPER: Final[int] = 0x0073
 _BUFFER_SIZE: Final[int] = 512
@@ -53,6 +56,28 @@ class _BackgroundManager:
         with path.open("rb") as file:
             sha256 = hashlib.file_digest(file, "sha256").hexdigest()
 
+        try:
+            with Image.open(path) as image_file:
+                width, height = image_file.size
+                if width <= 0 or height <= 0:
+                    raise ValueError("Invalid image dimensions.")
+                image_file.verify()
+        except (
+            EOFError,
+            Image.DecompressionBombError,
+            OSError,
+            SyntaxError,
+            ValueError,
+        ):
+            image = {"width": None, "height": None, "aspect_ratio": None}
+        else:
+            divisor = math.gcd(width, height)
+            image = {
+                "width": width,
+                "height": height,
+                "aspect_ratio": f"{width // divisor}:{height // divisor}",
+            }
+
         file_stat = path.stat()
         attributes_value = getattr(file_stat, "st_file_attributes", None)
         attributes = (
@@ -80,6 +105,7 @@ class _BackgroundManager:
             "mime_encoding": mime_encoding,
             "size_bytes": file_stat.st_size,
             "sha256": sha256,
+            "image": image,
             "timestamps": {
                 name: {
                     "unix": timestamp,
