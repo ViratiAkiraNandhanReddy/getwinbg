@@ -5,6 +5,7 @@ from typing import Any
 from unittest.mock import Mock
 
 import pytest
+from PIL import Image
 
 import getwinbg.background as background_module
 from getwinbg.background import _BackgroundManager
@@ -70,6 +71,112 @@ def test_validate_path_requires_an_existing_file(tmp_path: Path) -> None:
     assert not _BackgroundManager._validate_path(str(directory_path))
     assert not _BackgroundManager._validate_path(str(tmp_path / "missing.jpg"))
     assert not _BackgroundManager._validate_path("")
+
+
+@pytest.mark.parametrize(
+    ("dimensions", "aspect_ratio"),
+    [
+        ((1920, 1080), "16:9"),
+        ((1080, 1920), "9:16"),
+        ((1080, 1080), "1:1"),
+        ((1280, 1024), "5:4"),
+    ],
+)
+def test_get_metadata_includes_image_dimensions_and_ratio(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    dimensions: tuple[int, int],
+    aspect_ratio: str,
+) -> None:
+    image_path = tmp_path / "wallpaper.data"
+    Image.new("RGB", dimensions).save(image_path, format="PNG")
+    manager = _BackgroundManager()
+    monkeypatch.setattr(manager, "get_path", lambda: str(image_path))
+
+    metadata = manager.get_metadata()
+
+    assert metadata["image"] == {
+        "width": dimensions[0],
+        "height": dimensions[1],
+        "aspect_ratio": aspect_ratio,
+    }
+    assert metadata["path"] == str(image_path.resolve())
+    assert metadata["size_bytes"] == image_path.stat().st_size
+    assert isinstance(metadata["sha256"], str)
+
+
+def test_get_metadata_keeps_other_fields_when_image_is_invalid(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    image_path = tmp_path / "wallpaper.png"
+    image_path.write_bytes(b"not an image")
+    manager = _BackgroundManager()
+    monkeypatch.setattr(manager, "get_path", lambda: str(image_path))
+
+    metadata = manager.get_metadata()
+
+    assert metadata["image"] == {
+        "width": None,
+        "height": None,
+        "aspect_ratio": None,
+    }
+    assert metadata["path"] == str(image_path.resolve())
+    assert isinstance(metadata["sha256"], str)
+
+
+def test_get_metadata_keeps_other_fields_when_image_is_corrupted(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    image_path = tmp_path / "wallpaper.png"
+    Image.new("RGB", (10, 10)).save(image_path)
+    image_path.write_bytes(image_path.read_bytes()[:-12])
+    manager = _BackgroundManager()
+    monkeypatch.setattr(manager, "get_path", lambda: str(image_path))
+
+    metadata = manager.get_metadata()
+
+    assert metadata["image"] == {
+        "width": None,
+        "height": None,
+        "aspect_ratio": None,
+    }
+    assert metadata["path"] == str(image_path.resolve())
+    assert isinstance(metadata["sha256"], str)
+
+
+def test_get_metadata_keeps_other_fields_when_image_cannot_be_read(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    image_path = tmp_path / "wallpaper.png"
+    Image.new("RGB", (10, 10)).save(image_path)
+    manager = _BackgroundManager()
+    monkeypatch.setattr(manager, "get_path", lambda: str(image_path))
+    monkeypatch.setattr(
+        background_module.Image,
+        "open",
+        Mock(side_effect=PermissionError("access denied")),
+    )
+
+    metadata = manager.get_metadata()
+
+    assert metadata["image"] == {
+        "width": None,
+        "height": None,
+        "aspect_ratio": None,
+    }
+    assert metadata["path"] == str(image_path.resolve())
+    assert isinstance(metadata["sha256"], str)
+
+
+def test_get_metadata_preserves_missing_file_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    missing_path = tmp_path / "missing.png"
+    manager = _BackgroundManager()
+    monkeypatch.setattr(manager, "get_path", lambda: str(missing_path))
+
+    with pytest.raises(FileNotFoundError):
+        manager.get_metadata()
 
 
 def test_get_path_normalizes_and_validates_retrieved_path(

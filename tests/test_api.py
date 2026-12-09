@@ -1,3 +1,4 @@
+import json
 from unittest.mock import Mock
 
 import pytest
@@ -15,6 +16,19 @@ def test_background_path_delegates_to_manager(monkeypatch: pytest.MonkeyPatch) -
 
     assert background.path == r"C:\wallpapers\desktop.jpg"
     manager.get_path.assert_called_once_with()
+
+
+def test_background_metadata_and_json_include_image_metadata(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    metadata = {"image": {"width": 1920, "height": 1080, "aspect_ratio": "16:9"}}
+    manager = Mock()
+    manager.get_metadata.return_value = metadata
+    monkeypatch.setattr(api, "_BackgroundManager", lambda: manager)
+    background = api.Background()
+
+    assert background.metadata == metadata
+    assert json.loads(background.json()) == metadata
 
 
 @pytest.mark.parametrize("action", ["reveal", "open", "copy"])

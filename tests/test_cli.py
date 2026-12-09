@@ -103,6 +103,7 @@ def test_path_only_prints_only_resolved_path_and_skips_actions(
         ("timestamps.modified.utc", "2026-01-02T03:04:05+00:00"),
         ("mime_type", "null"),
         ("file_system.is_file", "true"),
+        ("image.aspect_ratio", "16:9"),
         ("size_bytes", "1920"),
         ("file_system.attributes", '{"hidden": false}'),
         ("suffixes", '[".jpg"]'),
@@ -119,6 +120,7 @@ def test_field_prints_metadata_value_without_formatting(
         "timestamps": {"modified": {"utc": "2026-01-02T03:04:05+00:00"}},
         "mime_type": None,
         "file_system": {"is_file": True, "attributes": {"hidden": False}},
+        "image": {"width": 1920, "height": 1080, "aspect_ratio": "16:9"},
         "size_bytes": 1920,
         "suffixes": [".jpg"],
     }
