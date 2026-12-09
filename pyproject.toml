@@ -52,6 +52,7 @@ import-names = [
 ]
 
 dependencies = [
+    "pillow>=11.0.0",
     "rich>=13.9.4",
     "typer>=0.26.7",
 ]
