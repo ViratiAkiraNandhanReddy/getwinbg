@@ -25,12 +25,19 @@ path = background.path
 `Background.json()` returns formatted JSON. `Background.metadata` returns the
 same details as a JSON-serializable dictionary, including the resolved path,
 file naming and MIME information, size, SHA-256 digest, timestamps, and
-available file-system attributes:
+available file-system attributes, plus an `image` object containing pixel
+dimensions and a simplified aspect ratio when supported:
 
 ```python
 json_text = background.json()
 metadata = background.metadata
 ```
+
+For example, `metadata["image"]` may be
+`{"width": 1920, "height": 1080, "aspect_ratio": "16:9"}`. Unsupported,
+corrupted, or unreadable image data sets these values to `None`; missing
+background files continue to follow the normal metadata retrieval error
+behavior.
 
 ### File and clipboard operations
 
