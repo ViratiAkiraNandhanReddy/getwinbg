@@ -15,6 +15,7 @@ from PIL import Image
 
 _SPI_GET_DESKTOP_WALLPAPER: Final[int] = 0x0073
 _BUFFER_SIZE: Final[int] = 512
+_METADATA_SCHEMA_VERSION: Final[int] = 1
 
 _FILE_ATTRIBUTES: dict[int, str] = {
     0x0001: "read_only",
@@ -32,6 +33,30 @@ _FILE_ATTRIBUTES: dict[int, str] = {
     0x2000: "not_content_indexed",
     0x4000: "encrypted",
 }
+
+
+def _get_image_metadata(path: Path) -> dict[str, int | str | None]:
+    try:
+        with Image.open(path) as image_file:
+            width, height = image_file.size
+            if width <= 0 or height <= 0:
+                raise ValueError("Invalid image dimensions.")
+            image_file.verify()
+    except (
+        EOFError,
+        Image.DecompressionBombError,
+        OSError,
+        SyntaxError,
+        ValueError,
+    ):
+        return {"width": None, "height": None, "aspect_ratio": None}
+
+    divisor = math.gcd(width, height)
+    return {
+        "width": width,
+        "height": height,
+        "aspect_ratio": f"{width // divisor}:{height // divisor}",
+    }
 
 
 class _BackgroundManager:
@@ -56,28 +81,6 @@ class _BackgroundManager:
         with path.open("rb") as file:
             sha256 = hashlib.file_digest(file, "sha256").hexdigest()
 
-        try:
-            with Image.open(path) as image_file:
-                width, height = image_file.size
-                if width <= 0 or height <= 0:
-                    raise ValueError("Invalid image dimensions.")
-                image_file.verify()
-        except (
-            EOFError,
-            Image.DecompressionBombError,
-            OSError,
-            SyntaxError,
-            ValueError,
-        ):
-            image = {"width": None, "height": None, "aspect_ratio": None}
-        else:
-            divisor = math.gcd(width, height)
-            image = {
-                "width": width,
-                "height": height,
-                "aspect_ratio": f"{width // divisor}:{height // divisor}",
-            }
-
         file_stat = path.stat()
         attributes_value = getattr(file_stat, "st_file_attributes", None)
         attributes = (
@@ -93,7 +96,7 @@ class _BackgroundManager:
         )
 
         return {
-            "schema_version": 1,
+            "schema_version": _METADATA_SCHEMA_VERSION,
             "path": str(path),
             "name": path.name,
             "stem": path.stem,
@@ -105,7 +108,7 @@ class _BackgroundManager:
             "mime_encoding": mime_encoding,
             "size_bytes": file_stat.st_size,
             "sha256": sha256,
-            "image": image,
+            "image": _get_image_metadata(path),
             "timestamps": {
                 name: {
                     "unix": timestamp,
