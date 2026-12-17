@@ -10,6 +10,7 @@ from rich.text import Text
 
 from getwinbg.__version__ import __version__
 from getwinbg.api import Background
+from getwinbg.export import ExportResult
 
 console = Console()
 
@@ -21,6 +22,12 @@ app = typer.Typer(
         "cached Bing images and Spotlight collections."
     ),
     no_args_is_help=True,
+)
+
+background_app = typer.Typer(
+    name="background",
+    help="Retrieve, inspect, and export the current desktop background.",
+    invoke_without_command=True,
 )
 
 _BANNER = r"""
@@ -196,6 +203,30 @@ class BackgroundCLI(CommandCLI):
             "[dim]Copied the desktop background path to the clipboard.[/dim]"
         )
 
+    def show_export(self, result: ExportResult) -> None:
+        """Display the result of a wallpaper export."""
+        if result.skipped:
+            self.console.print(
+                f"[yellow]Skipped existing file:[/yellow] {result.destination}"
+            )
+            return
+
+        details = (
+            "[bold green]Wallpaper exported successfully.[/bold green]\n\n"
+            f"Source:      {result.source}\n"
+            f"Destination: {result.destination}\n"
+            f"Size:        {result.size_bytes:,} bytes"
+        )
+        if result.metadata_path is not None:
+            details += f"\nMetadata:    {result.metadata_path}"
+        if result.verified is True:
+            details += (
+                f"\nSource SHA-256:      {result.source_sha256}"
+                f"\nDestination SHA-256: {result.destination_sha256}"
+                "\nVerification:        PASSED"
+            )
+        self.console.print(Panel(details, title=_TITLE, border_style=_BORDER_STYLE))
+
 
 application_cli = ApplicationCLI(console)
 background_cli = BackgroundCLI(console)
@@ -276,9 +307,50 @@ PathOnlyOption = Annotated[
     ),
 ]
 
+ExportDestinationArgument = Annotated[
+    Path,
+    typer.Argument(
+        help="Directory to export the current background into.",
+        metavar="DIRECTORY",
+    ),
+]
 
-@app.command()
+FilenameOption = Annotated[
+    str | None,
+    typer.Option("--filename", help="Set the exported wallpaper filename."),
+]
+
+IncludeMetadataOption = Annotated[
+    bool,
+    typer.Option("--include-metadata", help="Write a JSON metadata sidecar."),
+]
+
+VerifyOption = Annotated[
+    bool,
+    typer.Option("--verify", help="Verify the exported file with SHA-256."),
+]
+
+OverwriteOption = Annotated[
+    bool,
+    typer.Option("--overwrite", help="Replace an existing export file."),
+]
+
+SkipExistingOption = Annotated[
+    bool,
+    typer.Option("--skip-existing", help="Skip export if the destination exists."),
+]
+
+TimestampOption = Annotated[
+    bool,
+    typer.Option(
+        "--timestamp", help="Add a filesystem-safe timestamp to the filename."
+    ),
+]
+
+
+@background_app.callback()
 def background(
+    ctx: typer.Context,
     _reveal: RevealOption = False,
     _open: OpenOption = False,
     _copy: CopyOption = False,
@@ -287,6 +359,8 @@ def background(
     _field: FieldOption = None,
 ) -> None:
     """Retrieve the current desktop background."""
+    if ctx.invoked_subcommand is not None:
+        return
 
     if _field is not None:
         if _json or _path_only or _reveal or _open or _copy:
@@ -326,3 +400,45 @@ def background(
 
     if _copy:
         background_cli.copy()
+
+
+app.add_typer(background_app)
+
+
+@background_app.command("export")
+def export_background(
+    destination: ExportDestinationArgument,
+    _filename: FilenameOption = None,
+    _include_metadata: IncludeMetadataOption = False,
+    _verify: VerifyOption = False,
+    _overwrite: OverwriteOption = False,
+    _skip_existing: SkipExistingOption = False,
+    _timestamp: TimestampOption = False,
+) -> None:
+    """Export a copy of the current desktop background."""
+    if _overwrite and _skip_existing:
+        raise typer.BadParameter(
+            "--overwrite and --skip-existing cannot be combined.",
+            param_hint="--overwrite",
+        )
+    if _filename is not None and _timestamp:
+        raise typer.BadParameter(
+            "--filename and --timestamp cannot be combined.",
+            param_hint="--filename",
+        )
+
+    application_cli.show_banner()
+    try:
+        result = Background().export(
+            destination,
+            filename=_filename,
+            include_metadata=_include_metadata,
+            verify=_verify,
+            overwrite=_overwrite,
+            skip_existing=_skip_existing,
+            timestamp=_timestamp,
+        )
+    except Exception as error:
+        background_cli.show_error("Could not export the desktop background.", error)
+        raise typer.Exit(code=1) from error
+    background_cli.show_export(result)
