@@ -2,8 +2,10 @@
 
 import json
 import warnings
+from pathlib import Path
 
 from getwinbg.background import _BackgroundManager
+from getwinbg.export import ExportResult, export_file
 
 
 def get_background() -> str:
@@ -57,6 +59,30 @@ class Background:
         """Return the current background file metadata as formatted JSON."""
 
         return json.dumps(self.metadata, indent=2, ensure_ascii=False)
+
+    def export(
+        self,
+        destination: str | Path,
+        *,
+        filename: str | None = None,
+        include_metadata: bool = False,
+        verify: bool = False,
+        overwrite: bool = False,
+        skip_existing: bool = False,
+        timestamp: bool = False,
+    ) -> ExportResult:
+        """Copy the current background into a directory without changing its source."""
+
+        return export_file(
+            self.path,
+            destination,
+            filename=filename,
+            include_metadata=include_metadata,
+            verify=verify,
+            overwrite=overwrite,
+            skip_existing=skip_existing,
+            timestamp=timestamp,
+        )
 
     def reveal(self) -> None:
         """Ask File Explorer to reveal the background file."""
