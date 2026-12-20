@@ -209,6 +209,37 @@ Run the command with one output mode at a time. This restriction applies only
 when `--field` is specified; the existing behavior of the other modes is
 unchanged.
 
+### Export the background
+
+```console
+$ getwinbg background export "D:\Wallpapers"
+$ getwinbg background export "D:\Wallpapers" --filename "Desktop.jpg"
+$ getwinbg background export "D:\Wallpapers" --include-metadata --verify
+$ getwinbg background export "D:\Wallpapers" --timestamp
+```
+
+`background export DIRECTORY` copies the current background into the
+directory, creating it when needed and preserving the source filename by
+default.
+`--filename NAME` chooses another filename without converting the image.
+Windows-invalid names, reserved device names, and path components are rejected.
+`--timestamp` adds a local-time `YYYY-MM-DD_HH-MM-SS` suffix before the
+extension; it cannot be combined with `--filename`.
+
+By default, an existing image or metadata file is never replaced. Use
+`--overwrite` to replace it, or `--skip-existing` to leave an existing image
+untouched and report a skipped export. These two options are mutually
+exclusive. `--include-metadata` creates a JSON sidecar with the same filename
+stem; it includes the exported filename, byte size, SHA-256, and available
+image dimensions without exposing the source's absolute path. `--verify`
+compares streaming SHA-256 checksums before committing the exported file.
+
+Export options are scoped to this subcommand and do not appear in
+`getwinbg background --help`. Invalid option combinations exit with status
+`2`; file-system or export errors exit with status `1`. A skipped export exits
+successfully. Use `getwinbg background export --help` to see its concise
+options.
+
 ### Print only the path
 
 ```console

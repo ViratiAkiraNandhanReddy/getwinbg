@@ -61,6 +61,46 @@ Each operation retrieves and validates the current path before acting. An
 exception is raised if retrieval or the requested operation fails. `copy()`
 copies the path text, not the image file.
 
+### Export a copy
+
+`Background.export()` copies the current background file into a directory
+without modifying the original:
+
+```python
+result = background.export(
+    "D:/Wallpapers",
+    filename="Desktop.jpg",
+    include_metadata=True,
+    verify=True,
+)
+print(result.destination)
+print(result.verified)
+```
+
+The destination directory is created when needed. The source name and
+extension are preserved unless `filename` or `timestamp` is provided;
+filenames are validated using Windows rules and files are not overwritten by
+default. `overwrite` explicitly replaces an existing export, while
+`skip_existing` returns a skipped result. These options cannot both be set,
+and `filename` cannot be combined with `timestamp`.
+
+`include_metadata` writes a UTF-8 JSON sidecar containing the exported file's
+name, size, SHA-256, and the available image metadata. It does not include
+the source's absolute path. `verify` streams SHA-256 checksums and raises an
+exception if the staged copy does not match the source.
+
+The returned `ExportResult` is also available as `getwinbg.ExportResult` and
+contains `source`, `destination`, optional `metadata_path`, `size_bytes`,
+optional `source_sha256` and `destination_sha256`, `verified` (`True`,
+`False`, or `None` when verification was not requested or the copy was
+skipped), and `skipped`. Invalid filenames and option combinations raise
+`ValueError`; filesystem failures use the corresponding `OSError` subclasses.
+
+```{eval-rst}
+.. autoclass:: getwinbg.export.ExportResult
+   :members:
+```
+
 ## Deprecated compatibility API
 
 `get_background()` remains available for compatibility and returns the
