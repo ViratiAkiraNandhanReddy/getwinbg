@@ -17,6 +17,7 @@ for release history.
 * Reveal the background in File Explorer
 * Open the background with its default application
 * Copy the background path to the Windows clipboard
+* Export a copy of the background with optional metadata and SHA-256 verification
 * Print only the background path for use in scripts
 * Python API and command-line interface
 * Fully typed package (`py.typed`)
@@ -108,6 +109,24 @@ missing fields exit with status `2`.
 `--open`, or `--copy`. For the complete field reference, types, nested paths,
 and error behavior, see the [CLI documentation](docs/cli.md#print-one-metadata-field).
 
+Export is a nested command, keeping export-only options out of the default
+`getwinbg background --help`. The destination directory is created if needed;
+existing files are not replaced unless `--overwrite` is specified, and
+`--skip-existing` leaves an existing export untouched:
+
+```bash
+getwinbg background export "D:\Wallpapers"
+getwinbg background export "D:\Wallpapers" --filename "Desktop.jpg"
+getwinbg background export "D:\Wallpapers" --include-metadata --verify
+getwinbg background export "D:\Wallpapers" --timestamp
+```
+
+`--filename` and `--timestamp` are mutually exclusive. Export cannot be
+combined with retrieval-output or desktop-action options because it is a
+separate command. The metadata sidecar contains file and image details without
+the source's absolute path. Use `getwinbg background export --help` for the
+export options.
+
 Use `-r`, `-o`, and `-c` as short forms for `--reveal`, `--open`, and
 `--copy`. These action options can be combined; they run in reveal, open, and
 copy order after the path is displayed. Copying places the path as text on the
@@ -154,6 +173,14 @@ print(background.json())
 background.reveal()
 background.open()
 background.copy()
+
+result = background.export(
+    "D:/Wallpapers",
+    filename="Desktop.jpg",
+    include_metadata=True,
+    verify=True,
+)
+print(result.destination, result.verified)
 ```
 
 `Background.json()` returns the metadata as formatted JSON, while
@@ -162,6 +189,9 @@ dictionary. The details include the resolved path, file naming and MIME
 information, size, SHA-256 digest, timestamps, and available file-system
 attributes. JSON metadata also includes an `image` object with dimensions and
 a simplified aspect ratio, such as `{"width": 1920, "height": 1080, "aspect_ratio": "16:9"}`.
+`Background.export()` copies the wallpaper without modifying the original and
+returns an `ExportResult` with the source and destination, byte size,
+verification checksums, and optional metadata-sidecar path.
 
 Example output:
 
