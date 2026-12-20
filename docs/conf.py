@@ -151,6 +151,7 @@ ogp_type = "website"
 # unresolved links fail the build; warning settings preserve warning context
 # for CI logs. TODO directives remain excluded from published documentation.
 nitpicky = True
+nitpick_ignore = [("py:class", "pathlib.Path")]
 keep_warnings = True
 show_warning_types = True
 todo_include_todos = False
