@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - Added image width, height, and simplified aspect ratio to background metadata and CLI field output.
+- Added safe background export through `Background.export()` and the nested `getwinbg background export` command, including custom and timestamped filenames, metadata sidecars, SHA-256 verification, and explicit overwrite/skip-existing behavior.
 
 ## [0.1.7] - 2026-12-01
 
