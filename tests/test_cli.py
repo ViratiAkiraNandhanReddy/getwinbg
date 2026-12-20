@@ -8,6 +8,7 @@ from rich.ansi import AnsiDecoder
 from typer.testing import CliRunner
 
 import getwinbg.cli as cli
+from getwinbg.export import ExportResult
 
 
 class FakeBackground:
@@ -340,8 +341,127 @@ def test_background_help_lists_supported_options(runner: CliRunner) -> None:
 
     assert result.exit_code == 0
     output = "\n".join(line.plain for line in AnsiDecoder().decode(result.output))
-    for option in ("--reveal", "--open", "--copy", "--path-only", "--field"):
+    for option in (
+        "--reveal",
+        "--open",
+        "--copy",
+        "--path-only",
+        "--field",
+    ):
         assert option in output
+    for option in (
+        "--filename",
+        "--include-metadata",
+        "--verify",
+        "--overwrite",
+        "--skip-existing",
+        "--timestamp",
+    ):
+        assert option not in output
+    assert "export" in output
+
+
+def test_export_help_lists_export_options_without_background_options(
+    runner: CliRunner,
+) -> None:
+    result = runner.invoke(cli.app, ["background", "export", "--help"])
+
+    assert result.exit_code == 0
+    output = "\n".join(line.plain for line in AnsiDecoder().decode(result.output))
+    for option in (
+        "DIRECTORY",
+        "--filename",
+        "--include-metadata",
+        "--verify",
+        "--overwrite",
+        "--skip-existing",
+        "--timestamp",
+    ):
+        assert option in output
+    for option in ("--reveal", "--open", "--copy", "--path-only", "--json"):
+        assert option not in output
+
+
+def test_export_cli_calls_api_and_displays_result(
+    monkeypatch: pytest.MonkeyPatch,
+    runner: CliRunner,
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source.jpg"
+    destination = tmp_path / "exports" / "named.jpg"
+    result = ExportResult(
+        source=source,
+        destination=destination,
+        metadata_path=None,
+        size_bytes=5,
+        source_sha256="abc",
+        destination_sha256="abc",
+        verified=True,
+        skipped=False,
+    )
+    calls: list[tuple[Path, dict[str, object]]] = []
+
+    class FakeExportBackground:
+        def export(self, path: Path, **options: object) -> ExportResult:
+            calls.append((path, options))
+            return result
+
+    monkeypatch.setattr(cli, "Background", FakeExportBackground)
+    monkeypatch.setattr(cli.application_cli, "show_banner", lambda: None)
+
+    output_dir = tmp_path / "exports"
+    command = runner.invoke(
+        cli.app,
+        [
+            "background",
+            "export",
+            str(output_dir),
+            "--filename",
+            "named.jpg",
+            "--verify",
+            "--include-metadata",
+        ],
+    )
+
+    assert command.exit_code == 0, command.output
+    assert calls == [
+        (
+            output_dir,
+            {
+                "filename": "named.jpg",
+                "include_metadata": True,
+                "verify": True,
+                "overwrite": False,
+                "skip_existing": False,
+                "timestamp": False,
+            },
+        )
+    ]
+    assert "Verification:        PASSED" in command.output
+
+
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        [
+            "exports",
+            "--overwrite",
+            "--skip-existing",
+        ],
+        [
+            "exports",
+            "--filename",
+            "wallpaper.jpg",
+            "--timestamp",
+        ],
+    ],
+)
+def test_export_cli_rejects_incompatible_options(
+    runner: CliRunner, arguments: list[str]
+) -> None:
+    command = runner.invoke(cli.app, ["background", "export", *arguments])
+
+    assert command.exit_code == 2
 
 
 def test_application_cli_shows_banner_when_invoked_without_command(

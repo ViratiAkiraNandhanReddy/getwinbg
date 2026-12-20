@@ -53,6 +53,6 @@ def test_get_background_warns_and_returns_path(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_public_package_exports_supported_api() -> None:
-    assert getwinbg.__all__ == ["Background", "get_background"]
+    assert getwinbg.__all__ == ["Background", "ExportResult", "get_background"]
     assert getwinbg.Background is api.Background
     assert getwinbg.get_background is api.get_background
