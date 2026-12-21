@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from unittest.mock import Mock
@@ -95,6 +96,35 @@ def test_export_rejects_source_as_destination(tmp_path: Path) -> None:
         export_file(source, tmp_path, filename=source.name)
 
 
+def test_export_rejects_source_changes_during_copy(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "wallpaper.jpg"
+    source.write_bytes(b"wallpaper")
+    destination = tmp_path / "exports"
+    original_fstat = os.fstat
+    calls = 0
+
+    def changed_fstat(file_descriptor: int) -> os.stat_result:
+        nonlocal calls
+        file_stat = original_fstat(file_descriptor)
+        calls += 1
+        if calls == 2:
+            values = list(file_stat)
+            values[6] += 1
+            return os.stat_result(values)
+        return file_stat
+
+    monkeypatch.setattr(export_module.os, "fstat", changed_fstat)
+
+    with pytest.raises(OSError, match="source changed"):
+        export_file(source, destination, verify=True)
+
+    assert source.read_bytes() == b"wallpaper"
+    assert list(destination.iterdir()) == []
+
+
 def test_export_metadata_cannot_replace_the_source(tmp_path: Path) -> None:
     source = tmp_path / "wallpaper.json"
     source.write_bytes(b"source")
@@ -177,6 +207,44 @@ def test_export_failure_preserves_existing_image_and_metadata(
     monkeypatch.setattr(export_module, "_write_metadata", fail_metadata)
 
     with pytest.raises(OSError, match="metadata write failed"):
+        export_file(
+            source,
+            destination,
+            include_metadata=True,
+            overwrite=True,
+        )
+
+    assert image.read_bytes() == b"old image"
+    assert sidecar.read_bytes() == b"old metadata"
+
+
+def test_export_restores_existing_files_if_sidecar_commit_fails(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "source.jpg"
+    source.write_bytes(b"new image")
+    destination = tmp_path / "exports"
+    destination.mkdir()
+    image = destination / "source.jpg"
+    sidecar = destination / "source.json"
+    image.write_bytes(b"old image")
+    sidecar.write_bytes(b"old metadata")
+    original_replace = Path.replace
+
+    def fail_metadata_commit(self: Path, target: str | Path) -> Path:
+        target_path = Path(target)
+        if (
+            target_path == sidecar
+            and self.name.startswith(".source.json.")
+            and ".backup." not in self.name
+        ):
+            raise OSError("metadata commit failed")
+        return original_replace(self, target_path)
+
+    monkeypatch.setattr(Path, "replace", fail_metadata_commit)
+
+    with pytest.raises(OSError, match="metadata commit failed"):
         export_file(
             source,
             destination,
