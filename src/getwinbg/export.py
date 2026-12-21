@@ -51,6 +51,20 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _source_fingerprint(file_stat: os.stat_result) -> tuple[int, int, int, int, int]:
+    return (
+        file_stat.st_dev,
+        file_stat.st_ino,
+        file_stat.st_size,
+        file_stat.st_mtime_ns,
+        file_stat.st_ctime_ns,
+    )
+
+
+def _file_identity(file_stat: os.stat_result) -> tuple[int, int]:
+    return file_stat.st_dev, file_stat.st_ino
+
+
 def _write_metadata(
     temporary_path: Path,
     *,
@@ -172,10 +186,17 @@ def export_file(
     try:
         source_digest = hashlib.sha256() if verify or include_metadata else None
         with os.fdopen(image_fd, "wb") as target, source_path.open("rb") as source_file:
+            source_before = os.fstat(source_file.fileno())
             while chunk := source_file.read(1024 * 1024):
                 target.write(chunk)
                 if source_digest is not None:
                     source_digest.update(chunk)
+            source_after = os.fstat(source_file.fileno())
+            source_path_after = source_path.stat()
+            if _source_fingerprint(source_before) != _source_fingerprint(
+                source_after
+            ) or _file_identity(source_after) != _file_identity(source_path_after):
+                raise OSError("Background source changed during export.")
             target.flush()
             os.fsync(target.fileno())
 
