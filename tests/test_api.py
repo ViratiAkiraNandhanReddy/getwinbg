@@ -1,4 +1,5 @@
 import json
+import warnings
 from unittest.mock import Mock
 
 import pytest
@@ -45,13 +46,17 @@ def test_background_actions_delegate_to_manager(
     getattr(manager, action).assert_called_once_with()
 
 
-def test_get_background_warns_and_returns_path(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_background_returns_path_without_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     background = Mock()
     background.path = r"C:\wallpapers\desktop.jpg"
     monkeypatch.setattr(api, "Background", lambda: background)
 
-    with pytest.warns(DeprecationWarning, match=r"get_background\(\) is deprecated"):
+    with warnings.catch_warnings(record=True) as caught_warnings:
+        warnings.simplefilter("always")
         assert api.get_background() == r"C:\wallpapers\desktop.jpg"
+    assert caught_warnings == []
 
 
 def test_public_package_exports_supported_api() -> None:

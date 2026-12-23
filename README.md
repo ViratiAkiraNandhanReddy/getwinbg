@@ -216,8 +216,9 @@ Example output:
 C:\Users\User\Pictures\wallpaper.jpg
 ```
 
-`get_background()` remains available for compatibility but is deprecated and
-will be removed in version 0.2.0. Use `Background().path` instead:
+`get_background()` returns the current desktop background path as a string.
+The `Background` class is also available when you need metadata or file
+operations:
 
 ```python
 from getwinbg import get_background

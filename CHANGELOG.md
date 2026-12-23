@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Added Windows wallpaper style persistence, native wallpaper application, rollback of style settings on failure, and mocked API and CLI tests.
 - Added public, domain-specific exceptions for background retrieval/actions, wallpaper setting, and export failures while preserving standard exception compatibility.
 
+### Changed
+- Kept `get_background()` as a supported API and removed its deprecation warning and scheduled-removal notice.
+
 ## [0.1.8] - 2026-12-23
 
 ### Added

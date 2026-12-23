@@ -129,19 +129,16 @@ skipped), and `skipped`. Invalid filenames and option combinations raise
    :members:
 ```
 
-## Deprecated compatibility API
+## Path helper
 
-`get_background()` remains available for compatibility and returns the
-current background path as a string:
+`get_background()` returns the current background path as a string. Use
+`Background` when you also need metadata or file operations:
 
 ```python
 from getwinbg import get_background
 
 path = get_background()
 ```
-
-This function is deprecated and is scheduled for removal in version 0.2.0.
-Use `Background().path` instead.
 
 ## Exceptions
 

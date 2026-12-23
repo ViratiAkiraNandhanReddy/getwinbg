@@ -22,7 +22,7 @@ The documentation is organized by task:
 * **Getting started** covers supported platforms, installation, and a first
   Python or CLI invocation, including setting a background.
 * **Python API** documents `Background`, `set_background()`, and the
-  deprecated compatibility function.
+  `get_background()` path helper.
 * **CLI reference** documents global options, the `background` commands, and
   their output and failure behavior.
 
