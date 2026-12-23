@@ -6,9 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-23
+
 ### Added
 - Added image width, height, and simplified aspect ratio to background metadata and CLI field output.
-- Added safe background export through `Background.export()` and the nested `getwinbg background export` command, including custom and timestamped filenames, metadata sidecars, SHA-256 verification, and explicit overwrite/skip-existing behavior.
+- Added safe background export through `Background.export()` and the `getwinbg background export` command.
+- Added custom filenames and timestamped filenames for exported backgrounds.
+- Added optional JSON metadata sidecars containing file details, SHA-256 checksums, and image dimensions without exposing the source's absolute path.
+- Added SHA-256 verification to validate exported copies.
+- Added explicit `--overwrite` and `--skip-existing` options for handling existing files.
+- Added the public `ExportResult` dataclass to report export details, checksums, verification status, and skipped exports.
+
+### Changed
+- Moved image metadata extraction into a reusable internal helper.
+- Introduced a nested `background` command group to keep export-specific options separate from the default retrieval command.
+- Updated CLI help and documentation for background export and its options.
 
 ## [0.1.7] - 2026-12-01
 
@@ -203,8 +215,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Initial project architecture for future wallpaper providers.
 - Repository configuration files (`.editorconfig`, `.gitignore`).
 
-[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.7...HEAD
+[unreleased]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/compare/v0.1.8...HEAD
 
+[0.1.8]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.8
 [0.1.7]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.7
 [0.1.6]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.6
 [0.1.5]: https://github.com/ViratiAkiraNandhanReddy/getwinbg/releases/tag/v0.1.5
