@@ -8,7 +8,10 @@ from rich.ansi import AnsiDecoder
 from typer.testing import CliRunner
 
 import getwinbg.cli as cli
-from getwinbg.export import ExportResult
+import getwinbg.cli.background as background_commands
+import getwinbg.cli.presentation as cli_presentation
+from getwinbg.wallpaper.export import ExportResult
+from getwinbg.wallpaper.models import WallpaperStyle
 
 
 class FakeBackground:
@@ -40,6 +43,14 @@ def runner() -> CliRunner:
     return CliRunner()
 
 
+def _patch_background(
+    monkeypatch: pytest.MonkeyPatch,
+    factory: Any,
+) -> None:
+    monkeypatch.setattr(background_commands, "Background", factory)
+    monkeypatch.setattr(cli_presentation, "Background", factory)
+
+
 def test_background_displays_path_and_runs_actions_in_order(
     monkeypatch: pytest.MonkeyPatch,
     runner: CliRunner,
@@ -49,12 +60,14 @@ def test_background_displays_path_and_runs_actions_in_order(
     file_path.touch()
     events: list[str] = []
     fake = FakeBackground(str(file_path), events)
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
     monkeypatch.setattr(
         cli.application_cli, "show_banner", lambda: events.append("banner")
     )
     monkeypatch.setattr(
-        cli.background_cli, "display", lambda path: events.append(f"display:{path}")
+        cli.background_cli,
+        "show_background_path",
+        lambda path: events.append(f"display:{path}"),
     )
 
     result = runner.invoke(cli.app, ["background", "--reveal", "--open", "--copy"])
@@ -79,12 +92,14 @@ def test_path_only_prints_only_resolved_path_and_skips_actions(
     file_path.touch()
     events: list[str] = []
     fake = FakeBackground(str(file_path), events)
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
     monkeypatch.setattr(
         cli.application_cli, "show_banner", lambda: events.append("banner")
     )
     monkeypatch.setattr(
-        cli.background_cli, "display", lambda path: events.append("display")
+        cli.background_cli,
+        "show_background_path",
+        lambda path: events.append("display"),
     )
 
     result = runner.invoke(
@@ -126,7 +141,7 @@ def test_field_prints_metadata_value_without_formatting(
         "suffixes": [".jpg"],
     }
     fake = FakeBackground("", [], metadata)
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
     monkeypatch.setattr(
         cli.application_cli,
         "show_banner",
@@ -134,7 +149,7 @@ def test_field_prints_metadata_value_without_formatting(
     )
     monkeypatch.setattr(
         cli.background_cli,
-        "display",
+        "show_background_path",
         lambda _path: pytest.fail("field output must not show a Rich panel"),
     )
 
@@ -148,7 +163,7 @@ def test_field_short_option_resolves_top_level_value(
     monkeypatch: pytest.MonkeyPatch, runner: CliRunner
 ) -> None:
     fake = FakeBackground("", [], {"sha256": "abc123"})
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
 
     result = runner.invoke(cli.app, ["background", "-f", "sha256"])
 
@@ -164,7 +179,7 @@ def test_field_reports_metadata_retrieval_failure(
         def metadata(self) -> dict[str, object]:
             raise RuntimeError("metadata unavailable")
 
-    monkeypatch.setattr(cli, "Background", FailingMetadataBackground)
+    _patch_background(monkeypatch, FailingMetadataBackground)
 
     result = runner.invoke(cli.app, ["background", "--field", "name"])
 
@@ -177,7 +192,7 @@ def test_field_rejects_unknown_nested_field(
     monkeypatch: pytest.MonkeyPatch, runner: CliRunner
 ) -> None:
     fake = FakeBackground("", [], {"timestamps": {"modified": {"utc": "now"}}})
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
 
     result = runner.invoke(cli.app, ["background", "--field", "timestamps.invalid"])
 
@@ -190,7 +205,7 @@ def test_field_reports_unknown_field_for_empty_metadata(
     monkeypatch: pytest.MonkeyPatch, runner: CliRunner
 ) -> None:
     fake = FakeBackground("", [], {})
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
 
     result = runner.invoke(cli.app, ["background", "--field", "name"])
 
@@ -203,7 +218,7 @@ def test_field_rejects_empty_field_name(
     monkeypatch: pytest.MonkeyPatch, runner: CliRunner
 ) -> None:
     fake = FakeBackground("", [], {"name": "wallpaper.jpg"})
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
 
     result = runner.invoke(cli.app, ["background", "--field", ""])
 
@@ -215,7 +230,7 @@ def test_field_serializes_nested_dictionary(
     monkeypatch: pytest.MonkeyPatch, runner: CliRunner
 ) -> None:
     fake = FakeBackground("", [], {"timestamps": {"modified": {"utc": "now"}}})
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
 
     result = runner.invoke(cli.app, ["background", "--field", "timestamps.modified"])
 
@@ -227,7 +242,7 @@ def test_json_output_remains_unformatted_json(
     monkeypatch: pytest.MonkeyPatch, runner: CliRunner
 ) -> None:
     fake = FakeBackground("", [], {"name": "wallpaper.jpg"})
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
     monkeypatch.setattr(
         cli.application_cli,
         "show_banner",
@@ -246,7 +261,7 @@ def test_unknown_field_lists_available_fields(
     fake = FakeBackground(
         "", [], {"name": "wallpaper.jpg", "timestamps": {"utc": "now"}}
     )
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
 
     result = runner.invoke(cli.app, ["background", "--field", "invalid"])
 
@@ -283,7 +298,7 @@ def test_background_retrieval_error_exits_with_message(
     def fail() -> Any:
         raise RuntimeError("wallpaper unavailable")
 
-    monkeypatch.setattr(cli, "Background", fail)
+    _patch_background(monkeypatch, fail)
     monkeypatch.setattr(cli.application_cli, "show_banner", lambda: None)
 
     result = runner.invoke(cli.app, ["background"])
@@ -318,9 +333,9 @@ def test_action_errors_exit_with_command_specific_message(
         raise RuntimeError("action failed")
 
     setattr(fake, action, fail)
-    monkeypatch.setattr(cli, "Background", lambda: fake)
+    _patch_background(monkeypatch, lambda: fake)
     monkeypatch.setattr(cli.application_cli, "show_banner", lambda: None)
-    monkeypatch.setattr(cli.background_cli, "display", lambda _path: None)
+    monkeypatch.setattr(cli.background_cli, "show_background_path", lambda _path: None)
 
     result = runner.invoke(cli.app, ["background", option])
 
@@ -406,7 +421,7 @@ def test_export_cli_calls_api_and_displays_result(
             calls.append((path, options))
             return result
 
-    monkeypatch.setattr(cli, "Background", FakeExportBackground)
+    _patch_background(monkeypatch, FakeExportBackground)
     monkeypatch.setattr(cli.application_cli, "show_banner", lambda: None)
 
     output_dir = tmp_path / "exports"
@@ -462,6 +477,100 @@ def test_export_cli_rejects_incompatible_options(
     command = runner.invoke(cli.app, ["background", "export", *arguments])
 
     assert command.exit_code == 2
+
+
+def test_set_help_lists_only_style_option(runner: CliRunner) -> None:
+    result = runner.invoke(cli.app, ["background", "set", "--help"])
+
+    assert result.exit_code == 0
+    output = "\n".join(line.plain for line in AnsiDecoder().decode(result.output))
+    for option in (
+        "IMAGE",
+        "--style",
+        "fill",
+        "fit",
+        "stretch",
+        "center",
+        "tile",
+        "span",
+    ):
+        assert option in output
+    for option in ("--filename", "--include-metadata", "--overwrite", "--verify"):
+        assert option not in output
+
+
+def test_set_cli_calls_api_and_displays_success(
+    monkeypatch: pytest.MonkeyPatch,
+    runner: CliRunner,
+    tmp_path: Path,
+) -> None:
+    image = tmp_path / "wallpaper.jpg"
+    image.touch()
+    calls: list[tuple[Path, WallpaperStyle]] = []
+    monkeypatch.setattr(
+        background_commands,
+        "set_background",
+        lambda path, *, style: calls.append((path, style)),
+    )
+
+    result = runner.invoke(
+        cli.app,
+        ["background", "set", str(image), "--style", "fit"],
+    )
+
+    assert result.exit_code == 0, result.output
+    assert calls == [(image, WallpaperStyle.FIT)]
+    assert "Desktop background updated successfully." in result.output
+    assert "Style:  Fit" in result.output
+
+
+def test_set_cli_reports_failure_and_exits_nonzero(
+    monkeypatch: pytest.MonkeyPatch,
+    runner: CliRunner,
+    tmp_path: Path,
+) -> None:
+    image = tmp_path / "wallpaper.jpg"
+
+    def fail(_path: Path, *, style: WallpaperStyle) -> None:
+        raise ValueError(f"invalid image style {style.value}")
+
+    monkeypatch.setattr(background_commands, "set_background", fail)
+
+    result = runner.invoke(cli.app, ["background", "set", str(image)])
+
+    assert result.exit_code == 1
+    assert "Unable to set the desktop background." in result.output
+    assert "invalid image style fill" in result.output
+
+
+def test_set_cli_rejects_unknown_style(
+    runner: CliRunner,
+    tmp_path: Path,
+) -> None:
+    image = tmp_path / "wallpaper.jpg"
+
+    result = runner.invoke(
+        cli.app,
+        ["background", "set", str(image), "--style", "invalid"],
+    )
+
+    assert result.exit_code == 2
+    assert "Invalid value for '--style'" in result.output
+
+
+@pytest.mark.parametrize("option", ["--json", "--reveal", "--path-only"])
+def test_background_retrieval_options_cannot_be_combined_with_subcommands(
+    runner: CliRunner,
+    tmp_path: Path,
+    option: str,
+) -> None:
+    result = runner.invoke(
+        cli.app,
+        ["background", option, "set", str(tmp_path / "wallpaper.jpg")],
+    )
+
+    assert result.exit_code == 2
+    assert "Retrieval options cannot be combined" in result.output
 
 
 def test_application_cli_shows_banner_when_invoked_without_command(
