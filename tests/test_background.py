@@ -7,8 +7,10 @@ from unittest.mock import Mock
 import pytest
 from PIL import Image
 
-import getwinbg.background as background_module
-from getwinbg.background import _BackgroundManager
+import getwinbg.wallpaper.metadata as metadata_module
+import getwinbg.wallpaper.retrieval as background_module
+from getwinbg.exceptions import BackgroundActionError, BackgroundRetrievalError
+from getwinbg.wallpaper.retrieval import _BackgroundManager
 
 
 def _set_system_parameters_info(
@@ -41,7 +43,7 @@ def test_fetch_path_raises_when_windows_call_fails(
 ) -> None:
     _set_system_parameters_info(monkeypatch, Mock(return_value=0))
 
-    with pytest.raises(Exception, match="Failed to retrieve"):
+    with pytest.raises(BackgroundRetrievalError, match="Failed to retrieve"):
         _BackgroundManager()._fetch_path()
 
 
@@ -50,7 +52,7 @@ def test_fetch_path_raises_when_no_wallpaper_is_set(
 ) -> None:
     _set_system_parameters_info(monkeypatch, Mock(return_value=1))
 
-    with pytest.raises(Exception, match="No desktop background"):
+    with pytest.raises(BackgroundRetrievalError, match="No desktop background"):
         _BackgroundManager()._fetch_path()
 
 
@@ -152,7 +154,7 @@ def test_get_metadata_keeps_other_fields_when_image_cannot_be_read(
     manager = _BackgroundManager()
     monkeypatch.setattr(manager, "get_path", lambda: str(image_path))
     monkeypatch.setattr(
-        background_module.Image,
+        metadata_module.Image,
         "open",
         Mock(side_effect=PermissionError("access denied")),
     )
@@ -196,7 +198,7 @@ def test_get_path_rejects_invalid_retrieved_path(
     manager = _BackgroundManager()
     monkeypatch.setattr(manager, "_fetch_path", lambda: "")
 
-    with pytest.raises(Exception, match="Invalid background path"):
+    with pytest.raises(BackgroundRetrievalError, match="Invalid background path"):
         manager.get_path()
 
 
@@ -225,7 +227,7 @@ def test_reveal_wraps_process_errors(monkeypatch: pytest.MonkeyPatch) -> None:
         Mock(side_effect=OSError("explorer unavailable")),
     )
 
-    with pytest.raises(Exception, match="Failed to reveal") as error:
+    with pytest.raises(BackgroundActionError, match="Failed to reveal") as error:
         manager.reveal()
 
     assert isinstance(error.value.__cause__, OSError)
@@ -252,7 +254,9 @@ def test_open_wraps_os_errors(monkeypatch: pytest.MonkeyPatch) -> None:
         raising=False,
     )
 
-    with pytest.raises(Exception, match=r"Could not open.*desktop.jpg") as error:
+    with pytest.raises(
+        BackgroundActionError, match=r"Could not open.*desktop.jpg"
+    ) as error:
         manager.open()
 
     assert isinstance(error.value.__cause__, OSError)
@@ -283,7 +287,7 @@ def test_copy_wraps_clipboard_errors(monkeypatch: pytest.MonkeyPatch) -> None:
         Mock(side_effect=subprocess.CalledProcessError(1, ["clip"])),
     )
 
-    with pytest.raises(Exception, match="Failed to copy") as error:
+    with pytest.raises(BackgroundActionError, match="Failed to copy") as error:
         manager.copy()
 
     assert isinstance(error.value.__cause__, subprocess.CalledProcessError)

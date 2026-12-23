@@ -5,6 +5,8 @@ import pytest
 
 import getwinbg
 import getwinbg.api as api
+import getwinbg.wallpaper.setting as setting
+from getwinbg.wallpaper.models import WallpaperStyle
 
 
 def test_background_path_delegates_to_manager(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -53,6 +55,30 @@ def test_get_background_warns_and_returns_path(monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_public_package_exports_supported_api() -> None:
-    assert getwinbg.__all__ == ["Background", "ExportResult", "get_background"]
+    assert getwinbg.__all__ == [
+        "Background",
+        "BackgroundActionError",
+        "BackgroundError",
+        "BackgroundRetrievalError",
+        "ExportDestinationExistsError",
+        "ExportError",
+        "ExportResult",
+        "ExportSourceChangedError",
+        "ExportSourceNotFoundError",
+        "ExportValidationError",
+        "ExportVerificationError",
+        "GetWinBGError",
+        "InvalidExportFilenameError",
+        "InvalidWallpaperImageError",
+        "InvalidWallpaperStyleError",
+        "WallpaperError",
+        "WallpaperImageNotFoundError",
+        "WallpaperSettingError",
+        "WallpaperStyle",
+        "get_background",
+        "set_background",
+    ]
     assert getwinbg.Background is api.Background
+    assert getwinbg.WallpaperStyle is WallpaperStyle
     assert getwinbg.get_background is api.get_background
+    assert getwinbg.set_background is setting.set_background

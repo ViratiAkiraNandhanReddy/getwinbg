@@ -9,8 +9,18 @@ import pytest
 from PIL import Image
 
 import getwinbg.api as api
-import getwinbg.export as export_module
-from getwinbg.export import ExportResult, export_file
+import getwinbg.wallpaper.export as export_module
+from getwinbg.exceptions import (
+    ExportDestinationExistsError,
+    ExportError,
+    ExportSourceChangedError,
+    ExportSourceNotFoundError,
+    ExportValidationError,
+    ExportVerificationError,
+    GetWinBGError,
+    InvalidExportFilenameError,
+)
+from getwinbg.wallpaper.export import ExportResult, export_file
 
 
 def test_export_creates_destination_and_preserves_source(
@@ -27,6 +37,11 @@ def test_export_creates_destination_and_preserves_source(
     assert source.read_bytes() == b"wallpaper contents"
     assert result.verified is False
     assert result.source_sha256 is None
+
+
+def test_export_missing_source_raises_domain_exception(tmp_path: Path) -> None:
+    with pytest.raises(ExportSourceNotFoundError):
+        export_file(tmp_path / "missing.jpg", tmp_path / "exports")
 
 
 def test_export_custom_filename_and_timestamp(tmp_path: Path) -> None:
@@ -61,8 +76,10 @@ def test_export_rejects_invalid_windows_filenames(
     source = tmp_path / "wallpaper.jpg"
     source.write_bytes(b"image")
 
-    with pytest.raises(ValueError, match="filename"):
+    with pytest.raises(InvalidExportFilenameError, match="filename") as error:
         export_file(source, tmp_path / "exports", filename=filename)
+    assert isinstance(error.value, ValueError)
+    assert isinstance(error.value, ExportError)
 
 
 def test_export_collision_overwrite_and_skip_existing(tmp_path: Path) -> None:
@@ -73,7 +90,7 @@ def test_export_collision_overwrite_and_skip_existing(tmp_path: Path) -> None:
     existing = destination / source.name
     existing.write_bytes(b"old")
 
-    with pytest.raises(FileExistsError):
+    with pytest.raises(ExportDestinationExistsError):
         export_file(source, destination)
 
     skipped = export_file(
@@ -92,7 +109,7 @@ def test_export_rejects_source_as_destination(tmp_path: Path) -> None:
     source = tmp_path / "wallpaper.jpg"
     source.write_bytes(b"image")
 
-    with pytest.raises(ValueError, match="same file"):
+    with pytest.raises(ExportValidationError, match="same file"):
         export_file(source, tmp_path, filename=source.name)
 
 
@@ -118,10 +135,28 @@ def test_export_rejects_source_changes_during_copy(
 
     monkeypatch.setattr(export_module.os, "fstat", changed_fstat)
 
-    with pytest.raises(OSError, match="source changed"):
+    with pytest.raises(ExportSourceChangedError, match="source changed"):
         export_file(source, destination, verify=True)
 
     assert source.read_bytes() == b"wallpaper"
+    assert list(destination.iterdir()) == []
+
+
+def test_export_verification_mismatch_raises_domain_exception(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    source = tmp_path / "wallpaper.jpg"
+    source.write_bytes(b"wallpaper")
+    destination = tmp_path / "exports"
+    monkeypatch.setattr(export_module, "_sha256", lambda _path: "mismatch")
+
+    with pytest.raises(ExportVerificationError) as error:
+        export_file(source, destination, verify=True)
+
+    assert isinstance(error.value, GetWinBGError)
+    assert isinstance(error.value, OSError)
+    assert isinstance(error.value, ExportError)
     assert list(destination.iterdir()) == []
 
 
@@ -129,7 +164,7 @@ def test_export_metadata_cannot_replace_the_source(tmp_path: Path) -> None:
     source = tmp_path / "wallpaper.json"
     source.write_bytes(b"source")
 
-    with pytest.raises(ValueError, match="sidecar would overwrite"):
+    with pytest.raises(ExportValidationError, match="sidecar would overwrite"):
         export_file(
             source,
             tmp_path,
@@ -181,7 +216,7 @@ def test_export_metadata_collision_leaves_image_untouched(tmp_path: Path) -> Non
     sidecar = destination / "wallpaper.json"
     sidecar.write_text("existing", encoding="utf-8")
 
-    with pytest.raises(FileExistsError, match="Metadata"):
+    with pytest.raises(ExportDestinationExistsError, match="Metadata"):
         export_file(source, destination, include_metadata=True)
 
     assert not (destination / source.name).exists()

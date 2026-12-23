@@ -4,8 +4,8 @@ import json
 import warnings
 from pathlib import Path
 
-from getwinbg.background import _BackgroundManager
-from getwinbg.export import ExportResult, export_file
+from getwinbg.wallpaper.export import ExportResult, export_file
+from getwinbg.wallpaper.retrieval import _BackgroundManager
 
 
 def get_background() -> str:
@@ -15,24 +15,13 @@ def get_background() -> str:
     This function is deprecated and will be removed in **0.2.0** release.
 
     Use the `Background` class instead.
-
-    ```python
-    # old way
-    path = get_background()
-
-    # new way
-    background = Background()
-    path = background.path
-    ```
     """
-
     warnings.warn(
         "get_background() is deprecated and will be removed in 0.2.0. "
         "Use Background().path instead.",
         DeprecationWarning,
         stacklevel=2,
     )
-
     return Background().path
 
 
