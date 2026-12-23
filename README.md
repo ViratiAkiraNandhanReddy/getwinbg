@@ -3,9 +3,10 @@
 Retrieve the current Windows desktop background from Python or the command
 line.
 
-`getwinbg` is a lightweight, typed Windows utility that returns the path to
-the current desktop background and can optionally reveal or open it, or copy
-its path to the clipboard.
+`getwinbg` is a lightweight, typed Windows utility that retrieves and exports
+the current desktop background, or sets a new one from a validated local
+image. It can also reveal or open the active wallpaper, or copy its path to
+the clipboard.
 
 [Read the full documentation](https://getwinbg.readthedocs.io/).
 See the [project changelog](https://getwinbg.readthedocs.io/en/latest/changelog/)
@@ -18,6 +19,7 @@ for release history.
 * Open the background with its default application
 * Copy the background path to the Windows clipboard
 * Export a copy of the background with optional metadata and SHA-256 verification
+* Set a local BMP, JPEG, or PNG image as the desktop background with six styles
 * Print only the background path for use in scripts
 * Python API and command-line interface
 * Fully typed package (`py.typed`)
@@ -127,6 +129,19 @@ separate command. The metadata sidecar contains file and image details without
 the source's absolute path. Use `getwinbg background export --help` for the
 export options.
 
+Set the desktop background with the default fill style or choose a supported
+positioning style:
+
+```bash
+getwinbg background set "D:\Wallpapers\Desktop.jpg"
+getwinbg background set "D:\Wallpapers\Desktop.jpg" --style fit
+getwinbg background set "D:\Wallpapers\Desktop.png" --style span
+```
+
+Available styles are `fill`, `fit`, `stretch`, `center`, `tile`, and `span`.
+The image is validated before changing Windows settings; the setting operation
+is available on Windows only.
+
 Use `-r`, `-o`, and `-c` as short forms for `--reveal`, `--open`, and
 `--copy`. These action options can be combined; they run in reveal, open, and
 copy order after the path is displayed. Copying places the path as text on the
@@ -164,7 +179,7 @@ $$\   $$ |                                                         $$\   $$ |
 The recommended API is the `Background` class:
 
 ```python
-from getwinbg import Background
+from getwinbg import Background, WallpaperStyle, set_background
 
 background = Background()
 print(background.path)
@@ -181,6 +196,8 @@ result = background.export(
     verify=True,
 )
 print(result.destination, result.verified)
+
+set_background("D:/Wallpapers/Desktop.jpg", style=WallpaperStyle.FIT)
 ```
 
 `Background.json()` returns the metadata as formatted JSON, while
@@ -199,8 +216,9 @@ Example output:
 C:\Users\User\Pictures\wallpaper.jpg
 ```
 
-`get_background()` remains available for compatibility but is deprecated and
-will be removed in version 0.2.0. Use `Background().path` instead:
+`get_background()` returns the current desktop background path as a string.
+The `Background` class is also available when you need metadata or file
+operations:
 
 ```python
 from getwinbg import get_background

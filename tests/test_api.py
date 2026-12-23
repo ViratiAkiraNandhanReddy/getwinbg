@@ -1,10 +1,13 @@
 import json
+import warnings
 from unittest.mock import Mock
 
 import pytest
 
 import getwinbg
 import getwinbg.api as api
+import getwinbg.wallpaper.setting as setting
+from getwinbg.wallpaper.models import WallpaperStyle
 
 
 def test_background_path_delegates_to_manager(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -43,16 +46,44 @@ def test_background_actions_delegate_to_manager(
     getattr(manager, action).assert_called_once_with()
 
 
-def test_get_background_warns_and_returns_path(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_get_background_returns_path_without_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     background = Mock()
     background.path = r"C:\wallpapers\desktop.jpg"
     monkeypatch.setattr(api, "Background", lambda: background)
 
-    with pytest.warns(DeprecationWarning, match=r"get_background\(\) is deprecated"):
+    with warnings.catch_warnings(record=True) as caught_warnings:
+        warnings.simplefilter("always")
         assert api.get_background() == r"C:\wallpapers\desktop.jpg"
+    assert caught_warnings == []
 
 
 def test_public_package_exports_supported_api() -> None:
-    assert getwinbg.__all__ == ["Background", "ExportResult", "get_background"]
+    assert getwinbg.__all__ == [
+        "Background",
+        "BackgroundActionError",
+        "BackgroundError",
+        "BackgroundRetrievalError",
+        "ExportDestinationExistsError",
+        "ExportError",
+        "ExportResult",
+        "ExportSourceChangedError",
+        "ExportSourceNotFoundError",
+        "ExportValidationError",
+        "ExportVerificationError",
+        "GetWinBGError",
+        "InvalidExportFilenameError",
+        "InvalidWallpaperImageError",
+        "InvalidWallpaperStyleError",
+        "WallpaperError",
+        "WallpaperImageNotFoundError",
+        "WallpaperSettingError",
+        "WallpaperStyle",
+        "get_background",
+        "set_background",
+    ]
     assert getwinbg.Background is api.Background
+    assert getwinbg.WallpaperStyle is WallpaperStyle
     assert getwinbg.get_background is api.get_background
+    assert getwinbg.set_background is setting.set_background

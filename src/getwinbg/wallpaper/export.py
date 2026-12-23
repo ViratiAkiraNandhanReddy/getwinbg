@@ -9,7 +9,18 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from getwinbg.background import _METADATA_SCHEMA_VERSION, _get_image_metadata
+from getwinbg.exceptions import (
+    ExportDestinationExistsError,
+    ExportSourceChangedError,
+    ExportSourceNotFoundError,
+    ExportValidationError,
+    ExportVerificationError,
+    InvalidExportFilenameError,
+)
+from getwinbg.wallpaper.metadata import (
+    _METADATA_SCHEMA_VERSION,
+    _get_image_metadata,
+)
 
 
 @dataclass(frozen=True)
@@ -34,13 +45,15 @@ def _validate_filename(filename: str) -> None:
         or any(ord(character) < 32 for character in filename)
         or filename.endswith((" ", "."))
     ):
-        raise ValueError(f"Invalid export filename: {filename!r}")
+        raise InvalidExportFilenameError(f"Invalid export filename: {filename!r}")
 
     device_name = filename.split(".", maxsplit=1)[0].rstrip(" .").upper()
     if device_name in {"CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"} or re.fullmatch(
         r"(?:COM|LPT)(?:[1-9]|[¹²³])", device_name
     ):
-        raise ValueError(f"Invalid Windows reserved filename: {filename!r}")
+        raise InvalidExportFilenameError(
+            f"Invalid Windows reserved filename: {filename!r}"
+        )
 
 
 def _sha256(path: Path) -> str:
@@ -103,13 +116,15 @@ def export_file(
 ) -> ExportResult:
     """Copy a background file safely into a destination directory."""
     if overwrite and skip_existing:
-        raise ValueError("overwrite and skip_existing cannot both be enabled.")
+        raise ExportValidationError(
+            "overwrite and skip_existing cannot both be enabled."
+        )
     if filename is not None and timestamp:
-        raise ValueError("filename and timestamp cannot both be specified.")
+        raise ExportValidationError("filename and timestamp cannot both be specified.")
 
     source_path = Path(source)
     if not source_path.exists() or not source_path.is_file():
-        raise FileNotFoundError(
+        raise ExportSourceNotFoundError(
             f"Background source is not a regular file: {source_path}"
         )
 
@@ -128,16 +143,20 @@ def export_file(
     if source_resolved == destination_resolved or (
         output_path.exists() and output_path.samefile(source_path)
     ):
-        raise ValueError("Source and destination refer to the same file.")
+        raise ExportValidationError("Source and destination refer to the same file.")
 
     sidecar_path = output_path.with_suffix(".json") if include_metadata else None
     if sidecar_path == output_path:
-        raise ValueError("Metadata sidecar path conflicts with the export filename.")
+        raise ExportValidationError(
+            "Metadata sidecar path conflicts with the export filename."
+        )
     if sidecar_path is not None and (
         source_resolved == sidecar_path.resolve()
         or (sidecar_path.exists() and sidecar_path.samefile(source_path))
     ):
-        raise ValueError("Metadata sidecar would overwrite the background source.")
+        raise ExportValidationError(
+            "Metadata sidecar would overwrite the background source."
+        )
 
     destination_dir.mkdir(parents=True, exist_ok=True)
     if not destination_dir.is_dir():
@@ -169,9 +188,13 @@ def export_file(
             skipped=True,
         )
     if not overwrite and output_path.exists():
-        raise FileExistsError(f"Export destination already exists: {output_path}")
+        raise ExportDestinationExistsError(
+            f"Export destination already exists: {output_path}"
+        )
     if not overwrite and sidecar_path is not None and sidecar_path.exists():
-        raise FileExistsError(f"Metadata destination already exists: {sidecar_path}")
+        raise ExportDestinationExistsError(
+            f"Metadata destination already exists: {sidecar_path}"
+        )
 
     image_fd, image_temp_name = tempfile.mkstemp(
         prefix=f".{output_path.name}.", suffix=".tmp", dir=destination_dir
@@ -196,14 +219,18 @@ def export_file(
             if _source_fingerprint(source_before) != _source_fingerprint(
                 source_after
             ) or _file_identity(source_after) != _file_identity(source_path_after):
-                raise OSError("Background source changed during export.")
+                raise ExportSourceChangedError(
+                    "Background source changed during export."
+                )
             target.flush()
             os.fsync(target.fileno())
 
         source_sha256 = source_digest.hexdigest() if source_digest is not None else None
         destination_sha256 = _sha256(image_temp) if verify or include_metadata else None
         if verify and source_sha256 != destination_sha256:
-            raise OSError("SHA-256 verification failed for the exported background.")
+            raise ExportVerificationError(
+                "SHA-256 verification failed for the exported background."
+            )
 
         size_bytes = image_temp.stat().st_size
         if include_metadata:
@@ -294,8 +321,8 @@ def export_file(
     )
 
 
-def _install_without_overwrite(staged_path: Path, destination: Path) -> None:
+def _install_without_overwrite(staged_path: Path, destination_path: Path) -> None:
     if os.name == "nt":
-        staged_path.rename(destination)
+        staged_path.rename(destination_path)
     else:
-        os.link(staged_path, destination)
+        os.link(staged_path, destination_path)

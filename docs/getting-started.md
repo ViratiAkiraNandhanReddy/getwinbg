@@ -1,8 +1,8 @@
 # Getting started
 
 `getwinbg` reads the current desktop background configured for the signed-in
-Windows user. It validates that the resulting path refers to an existing
-file. The package does not download, set, or otherwise modify wallpapers.
+Windows user and can set a new background from a local BMP, JPEG, or PNG image.
+It validates background paths and image data before acting.
 
 ## Requirements
 
@@ -47,6 +47,27 @@ If Windows does not have a usable background file configured, the package
 raises an error rather than returning an invalid path. CLI commands display
 a formatted error and exit with status `1` when retrieval or a requested file
 operation fails.
+
+## Set a background
+
+The CLI can set a validated local image using one of six Windows positioning
+styles. The default is `fill`:
+
+```console
+$ getwinbg background set "C:\Users\you\Pictures\wallpaper.jpg"
+$ getwinbg background set "C:\Users\you\Pictures\wallpaper.jpg" --style fit
+```
+
+The Python API provides the same operation:
+
+```python
+from getwinbg import WallpaperStyle, set_background
+
+set_background("C:/Users/you/Pictures/wallpaper.jpg", style=WallpaperStyle.FIT)
+```
+
+See the [CLI reference](cli) for available styles and error behavior, and the
+[Python API reference](api) for the public enum and function.
 
 ## Use the command line in scripts
 
