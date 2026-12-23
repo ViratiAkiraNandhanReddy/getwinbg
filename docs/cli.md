@@ -240,6 +240,25 @@ Export options are scoped to this subcommand and do not appear in
 successfully. Use `getwinbg background export --help` to see its concise
 options.
 
+### Set the background
+
+```console
+$ getwinbg background set "C:\Wallpapers\desktop.jpg"
+$ getwinbg background set "C:\Wallpapers\desktop.jpg" --style fit
+$ getwinbg background set "C:\Wallpapers\desktop.png" --style span
+```
+
+`background set IMAGE` sets a validated local BMP, JPEG, or PNG file as the
+desktop background. The image must be readable and valid before any Windows
+setting is changed. The `--style` option accepts `fill` (default), `fit`,
+`stretch`, `center`, `tile`, or `span`; invalid style values are rejected by
+the CLI. Setting a wallpaper is supported only on Windows.
+
+On success, the command displays the resolved image path and selected style.
+Validation or Windows API errors are displayed with a non-zero exit status.
+These options are isolated to the `set` subcommand; use
+`getwinbg background set --help` for its focused usage.
+
 ### Print only the path
 
 ```console

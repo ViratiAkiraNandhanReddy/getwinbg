@@ -61,6 +61,34 @@ Each operation retrieves and validates the current path before acting. An
 exception is raised if retrieval or the requested operation fails. `copy()`
 copies the path text, not the image file.
 
+### Set the desktop background
+
+Setting a wallpaper is a separate operation from retrieving the active
+background. `set_background()` accepts a local BMP, JPEG, or PNG file and
+defaults to the `fill` positioning style:
+
+```python
+from getwinbg import WallpaperStyle, set_background
+
+set_background("C:/Wallpapers/desktop.jpg")
+set_background("C:/Wallpapers/desktop.png", style=WallpaperStyle.FIT)
+```
+
+`WallpaperStyle` is a string enum with `FILL`, `FIT`, `STRETCH`, `CENTER`,
+`TILE`, and `SPAN` values. It is also available directly from `getwinbg`.
+The image is opened and validated before the Windows setting is changed.
+Missing files raise `FileNotFoundError`; directories raise
+`IsADirectoryError`; invalid or unsupported image data and styles raise
+`ValueError`; access and Windows API failures raise `OSError` subclasses.
+This operation is Windows-only.
+
+```{eval-rst}
+.. autofunction:: getwinbg.set_background
+
+.. autoclass:: getwinbg.WallpaperStyle
+   :members:
+```
+
 ### Export a copy
 
 `Background.export()` copies the current background file into a directory
@@ -97,7 +125,7 @@ skipped), and `skipped`. Invalid filenames and option combinations raise
 `ValueError`; filesystem failures use the corresponding `OSError` subclasses.
 
 ```{eval-rst}
-.. autoclass:: getwinbg.export.ExportResult
+.. autoclass:: getwinbg.wallpaper.export.ExportResult
    :members:
 ```
 
@@ -114,3 +142,40 @@ path = get_background()
 
 This function is deprecated and is scheduled for removal in version 0.2.0.
 Use `Background().path` instead.
+
+## Exceptions
+
+getwinbg-specific exceptions are available from the package root and inherit
+from `GetWinBGError`. Exceptions representing familiar Python failures also
+inherit from the corresponding built-in type, so existing handlers for
+`OSError`, `ValueError`, `FileNotFoundError`, and `FileExistsError` continue
+to work.
+
+| Exception | Use |
+| --- | --- |
+| `BackgroundError` | Base class for current-background retrieval and action failures. |
+| `BackgroundRetrievalError` | Windows could not provide a valid active background path. |
+| `BackgroundActionError` | Revealing, opening, or copying the active background failed. |
+| `WallpaperError` | Base class for wallpaper validation and setting failures. |
+| `WallpaperSettingError` | Windows could not apply the wallpaper or its style. |
+| `InvalidWallpaperImageError` | The selected file is not a valid supported wallpaper image. |
+| `InvalidWallpaperStyleError` | The requested wallpaper style is invalid. |
+| `WallpaperImageNotFoundError` | The selected wallpaper image does not exist. |
+| `ExportError` | Base class for operational wallpaper export failures. |
+| `ExportSourceNotFoundError` | The source file for export does not exist. |
+| `ExportSourceChangedError` | The source changed while it was being copied. |
+| `ExportVerificationError` | The exported file did not match the source checksum. |
+| `ExportDestinationExistsError` | An export or metadata destination already exists. |
+| `ExportValidationError` | Export options conflict or refer to the same file. |
+| `InvalidExportFilenameError` | The export filename is invalid for Windows. |
+
+```python
+from getwinbg import ExportVerificationError, GetWinBGError
+
+try:
+    result = background.export("D:/Wallpapers", verify=True)
+except ExportVerificationError:
+    print("The exported file failed integrity verification.")
+except GetWinBGError as error:
+    print(f"Wallpaper operation failed: {error}")
+```

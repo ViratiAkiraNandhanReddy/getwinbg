@@ -20,15 +20,15 @@ changelog
 The documentation is organized by task:
 
 * **Getting started** covers supported platforms, installation, and a first
-  Python or CLI invocation.
-* **Python API** documents `Background` and the deprecated compatibility
-  function.
-* **CLI reference** documents global options, the `background` command, and
-  its output and failure behavior.
+  Python or CLI invocation, including setting a background.
+* **Python API** documents `Background`, `set_background()`, and the
+  deprecated compatibility function.
+* **CLI reference** documents global options, the `background` commands, and
+  their output and failure behavior.
 
 The package supports Windows and requires Python 3.13 or newer. It reads the
-current user's configured desktop background; it does not download or change
-wallpapers.
+current user's configured desktop background and can set a local image as
+wallpaper; it does not download wallpaper images.
 
 ## Quick start
 

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- Added the standalone `set_background()` API, `WallpaperStyle` enum, and `getwinbg background set` command for setting validated BMP, JPEG, and PNG wallpapers.
+- Added Windows wallpaper style persistence, native wallpaper application, rollback of style settings on failure, and mocked API and CLI tests.
+- Added public, domain-specific exceptions for background retrieval/actions, wallpaper setting, and export failures while preserving standard exception compatibility.
+
 ## [0.1.8] - 2026-12-23
 
 ### Added
